@@ -89,7 +89,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
       {/* ── Main content ──────────────────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0">
-        <main className="flex-1 p-5 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto">
+        <main className="flex-1 p-3.5 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto min-w-0 overflow-x-hidden">
           {children}
         </main>
       </div>

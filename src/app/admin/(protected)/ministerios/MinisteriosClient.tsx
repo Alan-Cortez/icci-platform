@@ -434,7 +434,7 @@ export function MinisteriosClient({
           return (
             <div
               key={min.id}
-              className="bg-white rounded-3xl p-6 border border-gray-200/80 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow group relative"
+              className="bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-gray-200/80 shadow-xs flex flex-col justify-between hover:shadow-md transition-shadow group relative"
             >
               <div>
                 <div className="flex items-start justify-between gap-3 mb-3">
@@ -544,14 +544,14 @@ export function MinisteriosClient({
               </div>
 
               {/* Acciones */}
-              <div className="pt-4 mt-3 border-t border-gray-100 flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 flex-wrap">
+              <div className="pt-3 mt-3 border-t border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto">
                   {!isReadOnly && (
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => openEditModal(min)}
-                      className="text-xs font-bold flex items-center gap-1.5"
+                      className="text-xs font-bold flex items-center justify-center gap-1.5 flex-1 sm:flex-initial"
                     >
                       <Edit3 className="w-3.5 h-3.5" />{" "}
                       {isLeaderView ? "Editar Info" : "Editar / Asignar"}
@@ -561,7 +561,7 @@ export function MinisteriosClient({
                   <Button
                     size="sm"
                     onClick={() => openTeamModal(min)}
-                    className="text-xs font-bold flex items-center gap-1.5 bg-navy text-white hover:bg-navy/90"
+                    className="text-xs font-bold flex items-center justify-center gap-1.5 bg-navy text-white hover:bg-navy/90 flex-1 sm:flex-initial"
                   >
                     <Users className="w-3.5 h-3.5 text-gold" /> Equipo ({minAssignments.length})
                   </Button>
@@ -571,7 +571,7 @@ export function MinisteriosClient({
                   <button
                     onClick={() => handleDelete(min.id)}
                     disabled={isUpdating === min.id}
-                    className="p-2 text-gray-400 hover:text-red-600 rounded-xl hover:bg-red-50 transition-colors"
+                    className="p-2 text-gray-400 hover:text-red-600 rounded-xl hover:bg-red-50 transition-colors ml-auto sm:ml-0"
                     title="Eliminar ministerio"
                   >
                     <Trash2 className="w-4 h-4" />

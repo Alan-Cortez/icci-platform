@@ -185,7 +185,7 @@ export function GaleriaClient({ initialPhotos, campuses }: Props) {
       </div>
 
       {/* ── Upload form ───────────────────────────────────────────── */}
-      <Card className="p-6 border border-gray-200/80">
+      <Card className="p-4 sm:p-6 border border-gray-200/80 shadow-xs">
         <form onSubmit={handleUpload} className="space-y-4">
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>

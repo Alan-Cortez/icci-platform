@@ -536,9 +536,9 @@ export default async function AdminDashboardPage() {
   ];
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-6 sm:space-y-8">
       {/* ── Top Welcome Header ────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-6 rounded-2xl border border-gray-200/80 shadow-xs">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white p-4 sm:p-6 rounded-2xl border border-gray-200/80 shadow-xs">
         <div>
           <p className="text-xs font-bold uppercase tracking-wider text-gold mb-1 capitalize">
             {todayFormatted}
@@ -554,13 +554,13 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* ── KPI Stat Cards ────────────────────────────────────────────── */}
-      <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5 sm:gap-4">
         {stats.map((stat) => (
           <Link key={stat.label} href={stat.href} className="group block">
-            <Card className="p-5 h-full border border-gray-200/80 hover:border-gold/60 hover:shadow-md transition-all relative overflow-hidden">
+            <Card className="p-4 sm:p-5 h-full border border-gray-200/80 hover:border-gold/60 hover:shadow-md transition-all relative overflow-hidden">
               <div className="flex items-start justify-between mb-3">
                 <div
-                  className={`w-11 h-11 rounded-xl border flex items-center justify-center ${stat.iconBg} group-hover:scale-105 transition-transform`}
+                  className={`w-10 sm:w-11 h-10 sm:h-11 rounded-xl border flex items-center justify-center ${stat.iconBg} group-hover:scale-105 transition-transform`}
                 >
                   <stat.icon className={`w-5 h-5 ${stat.iconColor}`} />
                 </div>
@@ -573,7 +573,7 @@ export default async function AdminDashboardPage() {
                 )}
               </div>
               <div>
-                <p className="text-3xl font-black text-navy leading-none mb-1">
+                <p className="text-2xl sm:text-3xl font-black text-navy leading-none mb-1">
                   {stat.value}
                 </p>
                 <p className="text-sm font-bold text-gray-800">{stat.label}</p>
@@ -585,19 +585,19 @@ export default async function AdminDashboardPage() {
       </div>
 
       {/* ── Acciones Rápidas Mejoradas ────────────────────────────────── */}
-      <Card className="p-6 border border-gray-200/80 shadow-xs">
+      <Card className="p-4 sm:p-6 border border-gray-200/80 shadow-xs">
         <div className="flex items-center justify-between mb-4">
           <div>
             <h2 className="font-bold text-navy text-base">Acciones rápidas</h2>
             <p className="text-xs text-gray-500">Acceso directo a los módulos de administración</p>
           </div>
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-3.5">
           {quickActions.map((action) => (
             <Link
               key={action.href}
               href={action.href}
-              className="group p-4 rounded-xl border border-gray-200/80 bg-gray-50/40 hover:bg-white hover:border-gold hover:shadow-sm transition-all flex flex-col justify-between relative"
+              className="group p-3.5 sm:p-4 rounded-xl border border-gray-200/80 bg-gray-50/40 hover:bg-white hover:border-gold hover:shadow-sm transition-all flex flex-col justify-between relative"
             >
               <div className="flex items-center justify-between mb-3">
                 <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${action.color}`}>
@@ -631,9 +631,9 @@ export default async function AdminDashboardPage() {
       />
 
       {/* ── Actividad Reciente: Eventos, Devocionales y Usuarios ──────── */}
-      <div className="grid lg:grid-cols-3 gap-6">
+      <div className="grid lg:grid-cols-3 gap-5 sm:gap-6">
         {/* Próximos Eventos */}
-        <Card className="p-6 border border-gray-200/80 shadow-xs flex flex-col">
+        <Card className="p-4 sm:p-6 border border-gray-200/80 shadow-xs flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-bold text-navy text-base flex items-center gap-2">
               <Calendar className="w-4 h-4 text-purple-600" /> Eventos Recientes
@@ -695,7 +695,7 @@ export default async function AdminDashboardPage() {
         </Card>
 
         {/* Últimos Devocionales */}
-        <Card className="p-6 border border-gray-200/80 shadow-xs flex flex-col">
+        <Card className="p-4 sm:p-6 border border-gray-200/80 shadow-xs flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-bold text-navy text-base flex items-center gap-2">
               <BookOpen className="w-4 h-4 text-blue-600" /> Últimos Devocionales
@@ -746,7 +746,7 @@ export default async function AdminDashboardPage() {
         </Card>
 
         {/* Usuarios Recientes */}
-        <Card className="p-6 border border-gray-200/80 shadow-xs flex flex-col">
+        <Card className="p-4 sm:p-6 border border-gray-200/80 shadow-xs flex flex-col">
           <div className="flex items-center justify-between mb-4">
             <h2 className="font-bold text-navy text-base flex items-center gap-2">
               <Users className="w-4 h-4 text-emerald-600" /> Miembros Recientes

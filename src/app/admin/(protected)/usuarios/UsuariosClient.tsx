@@ -251,7 +251,7 @@ export function UsuariosClient({
 
       <Card className="overflow-hidden border border-gray-200/80 shadow-xs">
         <div className="overflow-x-auto">
-          <table className="w-full text-sm text-left">
+          <table className="w-full text-sm text-left min-w-[650px]">
             <thead className="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-100">
               <tr>
                 <th className="px-6 py-4 font-semibold">Usuario</th>

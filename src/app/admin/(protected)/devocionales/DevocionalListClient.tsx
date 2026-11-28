@@ -110,11 +110,11 @@ export function DevocionalListClient({ initialDevotionals }: { initialDevotional
         {filtered.map((devotional) => (
           <Card
             key={devotional.id}
-            className="p-6 bg-white border border-gray-200/80 flex flex-col"
+            className="p-4 sm:p-6 bg-white border border-gray-200/80 flex flex-col"
           >
-            <div className="flex justify-between items-start mb-4">
-              <div>
-                <div className="flex items-center gap-2 mb-1.5">
+            <div className="flex justify-between items-start gap-3 mb-4">
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                   <p className="text-xs font-bold text-gold">
                     {new Date(devotional.date).toLocaleDateString("es-MX", {
                       day: "numeric",
@@ -138,12 +138,12 @@ export function DevocionalListClient({ initialDevotionals }: { initialDevotional
                     </span>
                   )}
                 </div>
-                <h3 className="font-bold text-navy text-xl leading-snug">
+                <h3 className="font-bold text-navy text-lg sm:text-xl leading-snug break-words">
                   {devotional.type === "quote" ? "Pensamiento / Frase" : devotional.title}
                 </h3>
                 <p className="text-xs text-gray-500 mt-1">Por {devotional.author}</p>
               </div>
-              <div className="flex gap-1.5">
+              <div className="flex gap-1.5 shrink-0">
                 <button
                   onClick={() => handleEdit(devotional)}
                   className="p-2 text-gray-500 hover:text-navy hover:bg-gray-100 rounded-xl transition-colors cursor-pointer"

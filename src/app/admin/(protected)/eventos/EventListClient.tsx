@@ -139,14 +139,14 @@ export function EventListClient({
 
       {/* Barra de filtros y búsqueda */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white p-4 rounded-2xl border border-gray-200/80 shadow-xs">
-        <div className="flex items-center gap-2">
+        <div className="flex flex-col sm:flex-row sm:items-center gap-2 w-full md:w-auto">
           <span className="text-xs font-bold uppercase tracking-wider text-gray-500 whitespace-nowrap">
             Ministerio / Categoría:
           </span>
           <select
             value={categoryFilter}
             onChange={(e) => setCategoryFilter(e.target.value)}
-            className="px-3.5 py-2 rounded-xl border border-gray-200 text-xs font-bold text-navy bg-white focus:outline-none focus:ring-2 focus:ring-gold/50"
+            className="w-full sm:w-auto px-3.5 py-2 rounded-xl border border-gray-200 text-xs font-bold text-navy bg-white focus:outline-none focus:ring-2 focus:ring-gold/50"
           >
             {filterCategories.map((cat) => (
               <option key={cat} value={cat}>

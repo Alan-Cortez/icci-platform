@@ -158,17 +158,17 @@ export function PrayerListClient({ initialPrayers }: { initialPrayers: any[] }) 
             <Card
               key={prayer.id}
               className={cn(
-                "p-6 transition-all border border-gray-200/80 flex flex-col justify-between",
+                "p-4 sm:p-6 transition-all border border-gray-200/80 flex flex-col justify-between",
                 prayer.status === "prayed" ? "bg-gray-50/70 opacity-85" : "bg-white"
               )}
             >
               <div>
-                <div className="flex justify-between items-start gap-3 mb-4">
-                  <div>
-                    <h3 className="font-bold text-navy text-lg">{prayer.name}</h3>
-                    <div className="flex flex-wrap items-center gap-3 text-xs text-gray-500 mt-1">
+                <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-3.5">
+                  <div className="min-w-0">
+                    <h3 className="font-bold text-navy text-base sm:text-lg truncate">{prayer.name}</h3>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500 mt-1">
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5" />
+                        <Clock className="w-3.5 h-3.5 shrink-0" />
                         {new Date(prayer.createdAt).toLocaleDateString("es-MX", {
                           day: "numeric",
                           month: "short",
@@ -177,22 +177,22 @@ export function PrayerListClient({ initialPrayers }: { initialPrayers: any[] }) 
                       </span>
                       {prayer.phone && (
                         <span className="flex items-center gap-1">
-                          <Phone className="w-3.5 h-3.5" /> {prayer.phone}
+                          <Phone className="w-3.5 h-3.5 shrink-0" /> {prayer.phone}
                         </span>
                       )}
                       {prayer.email && (
-                        <span className="flex items-center gap-1">
-                          <Mail className="w-3.5 h-3.5" /> {prayer.email}
+                        <span className="flex items-center gap-1 truncate max-w-[200px]">
+                          <Mail className="w-3.5 h-3.5 shrink-0" /> {prayer.email}
                         </span>
                       )}
                     </div>
                   </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
+                  <div className="flex items-center justify-between sm:justify-end gap-2 w-full sm:w-auto shrink-0">
                     <button
                       onClick={() => handleToggleStatus(prayer.id, prayer.status)}
                       disabled={loadingId === prayer.id}
                       className={cn(
-                        "px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors flex items-center gap-1.5 cursor-pointer",
+                        "flex-1 sm:flex-initial px-3.5 py-1.5 rounded-xl text-xs font-bold transition-colors flex items-center justify-center gap-1.5 cursor-pointer",
                         prayer.status === "pending"
                           ? "bg-amber-100 text-amber-800 hover:bg-amber-200"
                           : "bg-emerald-100 text-emerald-800 hover:bg-emerald-200"
@@ -211,7 +211,7 @@ export function PrayerListClient({ initialPrayers }: { initialPrayers: any[] }) 
                     <button
                       onClick={() => handleDelete(prayer.id)}
                       disabled={loadingId === prayer.id}
-                      className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer"
+                      className="p-1.5 text-gray-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors cursor-pointer shrink-0"
                       title="Eliminar petición"
                     >
                       <Trash2 className="w-4 h-4" />
@@ -219,7 +219,7 @@ export function PrayerListClient({ initialPrayers }: { initialPrayers: any[] }) 
                   </div>
                 </div>
 
-                <div className="p-4 bg-gray-50 rounded-xl border border-gray-100 text-gray-700 text-sm whitespace-pre-wrap leading-relaxed">
+                <div className="p-3.5 sm:p-4 bg-gray-50 rounded-xl border border-gray-100 text-gray-700 text-sm whitespace-pre-wrap leading-relaxed break-words">
                   {prayer.request}
                 </div>
               </div>

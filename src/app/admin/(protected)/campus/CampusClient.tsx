@@ -424,22 +424,22 @@ export function CampusClient({
 
                   <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
 
-                  {/* Badges superiores */}
-                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between">
-                    <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-black/50 text-white backdrop-blur-xs border border-white/20">
-                      {campus.state}
-                    </span>
-                    {campus.isMain && (
-                      <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-gold text-navy shadow-xs flex items-center gap-1">
-                        <Sparkles className="w-3 h-3" /> Sede Central
+                  {/* Badges superiores y botón de foto */}
+                  <div className="absolute top-3 left-3 right-3 flex items-center justify-between gap-2 z-10">
+                    <div className="flex items-center gap-1.5 flex-wrap">
+                      <span className="px-2.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider bg-black/60 text-white backdrop-blur-xs border border-white/20">
+                        {campus.state}
                       </span>
-                    )}
-                  </div>
+                      {campus.isMain && (
+                        <span className="px-2.5 py-1 rounded-full text-[11px] font-black uppercase tracking-wider bg-gold text-navy shadow-xs flex items-center gap-1">
+                          <Sparkles className="w-3 h-3" /> Sede Central
+                        </span>
+                      )}
+                    </div>
 
-                  {/* Botón flotante para subir fachada desde el dispositivo */}
-                  <div className="absolute top-3 right-3">
+                    {/* Botón flotante para subir fachada desde el dispositivo */}
                     <label
-                      className="cursor-pointer px-2.5 py-1 rounded-lg bg-black/60 hover:bg-black/85 text-white text-[11px] font-semibold flex items-center gap-1.5 backdrop-blur-xs transition-colors shadow-xs"
+                      className="cursor-pointer px-2.5 py-1 rounded-lg bg-black/60 hover:bg-black/85 text-white text-[11px] font-semibold flex items-center gap-1.5 backdrop-blur-xs transition-colors shadow-xs shrink-0"
                       title="Subir foto de fachada/portada desde este dispositivo"
                     >
                       {cardUploading?.id === campus.id && cardUploading?.field === "image" ? (
@@ -450,7 +450,7 @@ export function CampusClient({
                       ) : (
                         <>
                           <UploadCloud className="w-3.5 h-3.5 text-gold" />
-                          <span>Subir Fachada</span>
+                          <span className="hidden sm:inline">Subir Fachada</span>
                         </>
                       )}
                       <input
@@ -612,7 +612,7 @@ export function CampusClient({
       {/* Modal Editar / Crear Campus */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-xs overflow-y-auto">
-          <div className="bg-white rounded-3xl max-w-2xl w-full p-6 sm:p-8 shadow-2xl border border-gray-100 relative my-8 animate-in fade-in zoom-in-95 duration-150">
+          <div className="bg-white rounded-2xl sm:rounded-3xl max-w-2xl w-full p-4 sm:p-8 shadow-2xl border border-gray-100 relative my-8 animate-in fade-in zoom-in-95 duration-150">
             <button
               onClick={() => setIsModalOpen(false)}
               className="absolute top-5 right-5 text-gray-400 hover:text-gray-700 p-1.5 rounded-full hover:bg-gray-100"
