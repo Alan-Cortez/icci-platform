@@ -22,6 +22,7 @@ import {
   CalendarRange,
   MapPin,
   BookMarked,
+  Wallet,
 } from "lucide-react";
 import { SITE } from "@/lib/constants";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
@@ -42,6 +43,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   CalendarRange,
   MapPin,
   BookMarked,
+  Wallet,
 };
 
 export interface NavModule {

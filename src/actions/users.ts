@@ -46,7 +46,8 @@ export async function updateUserRole(
     }
 
     const assignedMinistryId = role === "leader" ? options?.ministryId || null : null;
-    const assignedCampusId = role === "pastor_campus" ? options?.campusId || null : null;
+    const assignedCampusId =
+      role === "pastor_campus" || role === "treasurer" ? options?.campusId || null : null;
     const canManagePreachings =
       role === "pastor" ? Boolean(options?.canManagePreachings) : isFullAdminRole(role) || role === "pastor_campus";
 

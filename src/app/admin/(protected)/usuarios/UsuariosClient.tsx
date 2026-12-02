@@ -15,6 +15,7 @@ import {
   Crown,
   BookMarked,
   MapPin,
+  Wallet,
 } from "lucide-react";
 import { updateUserRole, toggleUserActive } from "@/actions/users";
 import { cn } from "@/lib/utils";
@@ -58,7 +59,7 @@ export function UsuariosClient({
   const [usersList, setUsersList] = useState<UserItem[]>(initialUsers);
   const [isUpdating, setIsUpdating] = useState<string | null>(null);
   const [roleFilter, setRoleFilter] = useState<
-    "all" | "admin" | "pastor_campus" | "pastor" | "leader" | "user"
+    "all" | "admin" | "pastor_campus" | "pastor" | "treasurer" | "leader" | "user"
   >("all");
   const [search, setSearch] = useState("");
 
@@ -73,7 +74,7 @@ export function UsuariosClient({
     setEditingUser(user);
     setSelectedRole(user.role as UserRole);
     setSelectedMinistryId(user.ministryId || (ministriesList[0]?.id ?? ""));
-    setSelectedCampusId(user.campusId || (campusesList[0]?.id ?? ""));
+    setSelectedCampusId(user.campusId || "");
     setCanManagePreachings(Boolean(user.canManagePreachings));
   }
 
@@ -87,7 +88,10 @@ export function UsuariosClient({
     try {
       const res = await updateUserRole(editingUser.id, selectedRole, {
         ministryId: selectedRole === "leader" ? selectedMinistryId : null,
-        campusId: selectedRole === "pastor_campus" ? selectedCampusId : null,
+        campusId:
+          selectedRole === "pastor_campus" || selectedRole === "treasurer"
+            ? selectedCampusId || null
+            : null,
         canManagePreachings: selectedRole === "pastor" ? canManagePreachings : false,
       });
 
@@ -99,7 +103,10 @@ export function UsuariosClient({
                   ...u,
                   role: selectedRole,
                   ministryId: selectedRole === "leader" ? selectedMinistryId : null,
-                  campusId: selectedRole === "pastor_campus" ? selectedCampusId : null,
+                  campusId:
+                    selectedRole === "pastor_campus" || selectedRole === "treasurer"
+                      ? selectedCampusId || null
+                      : null,
                   canManagePreachings:
                     selectedRole === "pastor"
                       ? canManagePreachings
@@ -150,6 +157,7 @@ export function UsuariosClient({
         (u.role === "admin" || u.role === "superadmin" || u.role === "pastor_general")) ||
       (roleFilter === "pastor_campus" && u.role === "pastor_campus") ||
       (roleFilter === "pastor" && u.role === "pastor") ||
+      (roleFilter === "treasurer" && u.role === "treasurer") ||
       (roleFilter === "leader" && u.role === "leader") ||
       (roleFilter === "user" && u.role === "user");
 
@@ -200,6 +208,11 @@ export function UsuariosClient({
               key: "pastor",
               label: "Pastores",
               count: usersList.filter((u) => u.role === "pastor").length,
+            },
+            {
+              key: "treasurer",
+              label: "Tesoreros",
+              count: usersList.filter((u) => u.role === "treasurer").length,
             },
             {
               key: "leader",
@@ -341,6 +354,12 @@ export function UsuariosClient({
                           )}
                         </div>
                       )}
+                      {user.role === "treasurer" && (
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-teal-50 text-teal-900 border border-teal-200">
+                          <Wallet className="w-3.5 h-3.5 text-teal-600" /> Tesorero(a)
+                          {assignedCampus ? `: ${assignedCampus}` : " (General)"}
+                        </span>
+                      )}
                       {user.role === "leader" && (
                         <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-900 border border-emerald-200">
                           <Layers className="w-3.5 h-3.5 text-emerald-600" />
@@ -460,6 +479,11 @@ export function UsuariosClient({
                       desc: "Solo lectura en eventos, planeación y ministerios (opcionalmente gestiona predicaciones)",
                     },
                     {
+                      val: "treasurer" as UserRole,
+                      title: "Tesorero(a)",
+                      desc: "Gestiona finanzas, entradas, salidas, balances por ministerio y distribución de porcentajes",
+                    },
+                    {
                       val: "leader" as UserRole,
                       title: "Líder de Ministerio",
                       desc: "Acceso exclusivo a su ministerio asignado y al calendario de planeación",
@@ -513,6 +537,30 @@ export function UsuariosClient({
                       </option>
                     ))}
                   </select>
+                </div>
+              )}
+
+              {selectedRole === "treasurer" && (
+                <div className="pt-3 border-t border-gray-100">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1.5 flex items-center gap-1.5">
+                    <Wallet className="w-4 h-4 text-teal-600" />
+                    Campus de Tesorería
+                  </label>
+                  <select
+                    value={selectedCampusId}
+                    onChange={(e) => setSelectedCampusId(e.target.value)}
+                    className="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-teal-500/50 font-medium bg-white"
+                  >
+                    <option value="">Tesorero General (Todos los Campus)</option>
+                    {campusesList.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        Campus {c.name}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-[11px] text-gray-500 mt-1">
+                    Puedes limitar la administración financiera a un campus específico o dejarlo como Tesorero General para toda la congregación.
+                  </p>
                 </div>
               )}
 

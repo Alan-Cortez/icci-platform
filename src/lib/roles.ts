@@ -16,7 +16,20 @@ export const ADMIN_PANEL_ROLES: UserRole[] = [
   "pastor_campus",
   "pastor",
   "leader",
+  "treasurer",
 ];
+
+export const TREASURY_ROLES: UserRole[] = [
+  "superadmin",
+  "admin",
+  "pastor_general",
+  "pastor_campus",
+  "treasurer",
+];
+
+export function canManageTreasury(role: string | undefined | null): boolean {
+  return Boolean(role && TREASURY_ROLES.includes(role as UserRole));
+}
 
 export function isFullAdminRole(role: string | undefined | null): boolean {
   return Boolean(role && FULL_ADMIN_ROLES.includes(role as UserRole));
@@ -54,6 +67,8 @@ export function getRoleLabel(role: string | undefined | null): string {
       return "Pastor";
     case "leader":
       return "Líder de Ministerio";
+    case "treasurer":
+      return "Tesorero(a)";
     default:
       return "Miembro";
   }

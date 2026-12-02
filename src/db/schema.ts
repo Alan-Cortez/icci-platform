@@ -2,6 +2,7 @@ import {
   sqliteTable,
   text,
   integer,
+  real,
   primaryKey,
 } from "drizzle-orm/sqlite-core";
 import type { AdapterAccountType } from "next-auth/adapters";
@@ -20,7 +21,7 @@ export const users = sqliteTable("user", {
   image: text("image"),
   // Platform fields
   role: text("role")
-    .$type<"user" | "admin" | "superadmin" | "pastor_general" | "pastor_campus" | "pastor" | "leader">()
+    .$type<"user" | "admin" | "superadmin" | "pastor_general" | "pastor_campus" | "pastor" | "leader" | "treasurer">()
     .default("user")
     .notNull(),
   ministryId: text("ministryId"),
@@ -460,6 +461,52 @@ export const siteSettings = sqliteTable("site_setting", {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+// TREASURY / FINANCES
+// ─────────────────────────────────────────────────────────────────────────────
+
+export const treasuryTransactions = sqliteTable("treasury_transaction", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  campusId: text("campusId").references(() => campuses.id, {
+    onDelete: "set null",
+  }),
+  ministryId: text("ministryId").references(() => ministries.id, {
+    onDelete: "set null",
+  }),
+  type: text("type").$type<"income" | "expense">().notNull(),
+  category: text("category").notNull(), // diezmo, ofrenda, evento, donacion, misiones, operativo, suministros, honorarios, otro
+  amount: real("amount").notNull(),
+  date: integer("date", { mode: "timestamp_ms" }).notNull(),
+  paymentMethod: text("paymentMethod").default("efectivo").notNull(), // efectivo, transferencia, deposito, cheque, tarjeta, otro
+  description: text("description").notNull(),
+  responsible: text("responsible"),
+  receiptNumber: text("receiptNumber"),
+  isDistributed: integer("isDistributed", { mode: "boolean" }).default(false).notNull(),
+  parentTransactionId: text("parentTransactionId"),
+  createdByUserId: text("createdByUserId").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  createdAt: integer("createdAt", { mode: "timestamp_ms" }).$defaultFn(() => new Date()),
+});
+
+export const treasuryPercentageRules = sqliteTable("treasury_percentage_rule", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  campusId: text("campusId").references(() => campuses.id, {
+    onDelete: "set null",
+  }),
+  ministryId: text("ministryId").references(() => ministries.id, {
+    onDelete: "set null",
+  }),
+  name: text("name").notNull(), // e.g. "Fondo Misiones", "Jóvenes", "Reserva Edificio"
+  percentage: real("percentage").notNull(), // 0 to 100
+  isActive: integer("isActive", { mode: "boolean" }).default(true).notNull(),
+  createdAt: integer("createdAt", { mode: "timestamp_ms" }).$defaultFn(() => new Date()),
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
 // INFERRED TYPES
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -495,3 +542,7 @@ export type PlanningEvent = typeof planningEvents.$inferSelect;
 export type NewPlanningEvent = typeof planningEvents.$inferInsert;
 export type PreachingSchedule = typeof preachingSchedules.$inferSelect;
 export type NewPreachingSchedule = typeof preachingSchedules.$inferInsert;
+export type TreasuryTransaction = typeof treasuryTransactions.$inferSelect;
+export type NewTreasuryTransaction = typeof treasuryTransactions.$inferInsert;
+export type TreasuryPercentageRule = typeof treasuryPercentageRules.$inferSelect;
+export type NewTreasuryPercentageRule = typeof treasuryPercentageRules.$inferInsert;

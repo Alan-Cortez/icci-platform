@@ -17,6 +17,7 @@ import {
   CalendarRange,
   BookMarked,
   Cake,
+  Wallet,
 } from "lucide-react";
 import { Card, Badge } from "@/components/ui";
 import { db } from "@/db";
@@ -31,6 +32,7 @@ import {
   ministryMembers,
   planningEvents,
   preachingSchedules,
+  treasuryTransactions,
 } from "@/db/schema";
 import { eq, count, desc, asc, inArray } from "drizzle-orm";
 import { getCurrentAdminUser, getAccessibleMinistryIds } from "@/lib/admin-auth";
@@ -55,11 +57,15 @@ export default async function AdminDashboardPage() {
     year: "numeric",
   });
 
+  if (user.role === "treasurer") {
+    redirect("/admin/tesoreria");
+  }
+
   // ── Vista exclusiva para Líderes de Ministerio ──────────────────────────
   if (user.role === "leader") {
     const accessibleIds = (await getAccessibleMinistryIds(user)) || [];
 
-    const [allMinistries, upcomingPlanning, teamCounts] = await Promise.all([
+    const [allMinistries, upcomingPlanning, teamCounts, myTreasuryTx] = await Promise.all([
       db.select().from(ministries).orderBy(asc(ministries.name)),
       db.select().from(planningEvents).orderBy(asc(planningEvents.date)),
       accessibleIds.length > 0
@@ -68,7 +74,19 @@ export default async function AdminDashboardPage() {
             .from(ministryMembers)
             .where(inArray(ministryMembers.ministryId, accessibleIds))
         : Promise.resolve([{ count: 0 }]),
+      accessibleIds.length > 0
+        ? db
+            .select({ type: treasuryTransactions.type, amount: treasuryTransactions.amount })
+            .from(treasuryTransactions)
+            .where(inArray(treasuryTransactions.ministryId, accessibleIds))
+        : Promise.resolve([]),
     ]);
+
+    let myBalance = 0;
+    for (const tx of myTreasuryTx) {
+      const v = Number(tx.amount) || 0;
+      myBalance += tx.type === "income" ? v : -v;
+    }
 
     const myMinistries = allMinistries.filter((m) => accessibleIds.includes(m.id));
     const ministryMap = new Map(allMinistries.map((m) => [m.id, m.name]));
@@ -162,15 +180,23 @@ export default async function AdminDashboardPage() {
             </Card>
           </Link>
 
-          <Card className="p-6 h-full border border-gray-200/80 bg-navy text-white">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-gold mb-2">
-              Acceso de Rol
-            </p>
-            <p className="text-base font-bold mb-1">Líder de Ministerio</p>
-            <p className="text-xs text-white/75 leading-relaxed">
-              Puedes gestionar el equipo y detalles de tu ministerio, y consultar el calendario general de planeación para programar actividades sin empalmes con otros ministerios.
-            </p>
-          </Card>
+          <Link href="/admin/ministerios" className="group block">
+            <Card className="p-6 h-full border border-gray-200/80 hover:border-emerald-500/60 hover:shadow-md transition-all">
+              <div className="flex items-start justify-between mb-3">
+                <div className="w-11 h-11 rounded-xl border bg-emerald-50 border-emerald-200/60 flex items-center justify-center">
+                  <Wallet className="w-5 h-5 text-emerald-700" />
+                </div>
+                <ArrowRight className="w-4 h-4 text-gray-300 group-hover:text-emerald-600 group-hover:translate-x-0.5 transition-all" />
+              </div>
+              <p className="text-2xl font-black text-emerald-700 leading-none mb-1">
+                ${myBalance.toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+              </p>
+              <p className="text-sm font-bold text-gray-800">Saldo en Tesorería</p>
+              <p className="text-xs text-gray-500 mt-1">
+                Fondos disponibles para las actividades de tu ministerio
+              </p>
+            </Card>
+          </Link>
         </div>
 
         <Card className="p-6 border border-gray-200/80 shadow-xs">
@@ -406,6 +432,7 @@ export default async function AdminDashboardPage() {
     recentUsers,
     pendingPrayersList,
     pendingTestimoniesList,
+    treasuryTxList,
   ] = await Promise.all([
     db.select({ count: count() }).from(users),
     db.select({ count: count() }).from(events),
@@ -436,9 +463,27 @@ export default async function AdminDashboardPage() {
       .where(eq(testimonies.status, "pending"))
       .orderBy(desc(testimonies.createdAt))
       .limit(5),
+    db
+      .select({ type: treasuryTransactions.type, amount: treasuryTransactions.amount })
+      .from(treasuryTransactions),
   ]);
 
+  let treasuryNetBalance = 0;
+  for (const t of treasuryTxList) {
+    const v = Number(t.amount) || 0;
+    treasuryNetBalance += t.type === "income" ? v : -v;
+  }
+
   const stats = [
+    {
+      label: "Tesorería y Fondos",
+      value: `$${treasuryNetBalance.toLocaleString("es-MX", { minimumFractionDigits: 0, maximumFractionDigits: 0 })}`,
+      sublabel: "Balance neto disponible",
+      icon: Wallet,
+      iconBg: "bg-teal-50 border-teal-200/60",
+      iconColor: "text-teal-600",
+      href: "/admin/tesoreria",
+    },
     {
       label: "Usuarios registrados",
       value: totalUsers.count,

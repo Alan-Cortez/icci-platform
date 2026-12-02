@@ -7,7 +7,8 @@ export type UserRole =
   | "pastor_general"
   | "pastor_campus"
   | "pastor"
-  | "leader";
+  | "leader"
+  | "treasurer";
 
 declare module "next-auth" {
   interface Session {

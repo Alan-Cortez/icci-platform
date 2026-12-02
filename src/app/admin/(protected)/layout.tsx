@@ -22,6 +22,13 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       { href: "/admin/planeacion", label: "Planeación / Calendario", icon: "CalendarRange" },
       { href: "/admin/ministerios", label: "Mi Ministerio", icon: "Layers" },
     ];
+  } else if (role === "treasurer") {
+    visibleModules = [
+      { href: "/admin", label: "Mi Panel", icon: "LayoutDashboard" },
+      { href: "/admin/tesoreria", label: "Tesorería", icon: "Wallet" },
+      { href: "/admin/ministerios", label: "Ministerios", icon: "Layers" },
+      { href: "/admin/planeacion", label: "Planeación / Calendario", icon: "CalendarRange" },
+    ];
   } else if (role === "pastor") {
     visibleModules = [
       { href: "/admin", label: "Inicio", icon: "LayoutDashboard" },
@@ -39,6 +46,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
     const baseModules: NavModule[] = [
       { href: "/admin", label: "Dashboard", icon: "LayoutDashboard" },
+      { href: "/admin/tesoreria", label: "Tesorería", icon: "Wallet" },
       { href: "/admin/eventos", label: "Eventos Web", icon: "Calendar" },
       { href: "/admin/planeacion", label: "Planeación", icon: "CalendarRange" },
       { href: "/admin/predicaciones", label: "Predicaciones", icon: "BookMarked" },

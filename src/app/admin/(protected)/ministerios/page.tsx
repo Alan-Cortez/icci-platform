@@ -1,5 +1,5 @@
 import { db } from "@/db";
-import { ministries, ministryMembers, members, users } from "@/db/schema";
+import { ministries, ministryMembers, members, users, treasuryTransactions } from "@/db/schema";
 import { MinisteriosClient } from "./MinisteriosClient";
 import { asc, eq, inArray } from "drizzle-orm";
 import { requireRole, getAccessibleMinistryIds } from "@/lib/admin-auth";
@@ -65,6 +65,24 @@ export default async function AdminMinisteriosPage() {
       .orderBy(asc(members.name)),
   ]);
 
+  // Calculate balances for each ministry from treasury
+  const rawTx = await db
+    .select({
+      ministryId: treasuryTransactions.ministryId,
+      type: treasuryTransactions.type,
+      amount: treasuryTransactions.amount,
+    })
+    .from(treasuryTransactions);
+
+  const ministryBalances: Record<string, number> = {};
+  for (const tx of rawTx) {
+    if (tx.ministryId) {
+      const val = Number(tx.amount) || 0;
+      ministryBalances[tx.ministryId] =
+        (ministryBalances[tx.ministryId] || 0) + (tx.type === "income" ? val : -val);
+    }
+  }
+
   const initialAssignments = rawAssignments.map((row) => ({
     id: row.id,
     ministryId: row.ministryId,
@@ -87,6 +105,7 @@ export default async function AdminMinisteriosPage() {
       userRole={user.role}
       isLeaderView={isLeaderView}
       isReadOnly={isReadOnly}
+      ministryBalances={ministryBalances}
     />
   );
 }

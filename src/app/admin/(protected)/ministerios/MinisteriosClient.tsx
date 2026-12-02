@@ -18,6 +18,7 @@ import {
   UserPlus,
   Crown,
   ShieldCheck,
+  Wallet,
 } from "lucide-react";
 import {
   createMinistry,
@@ -66,6 +67,7 @@ export function MinisteriosClient({
   userRole,
   isLeaderView = false,
   isReadOnly = false,
+  ministryBalances = {},
 }: {
   initialMinistries: Ministry[];
   usersList: SimpleUser[];
@@ -74,6 +76,7 @@ export function MinisteriosClient({
   userRole: string;
   isLeaderView?: boolean;
   isReadOnly?: boolean;
+  ministryBalances?: Record<string, number>;
 }) {
   const [ministriesList, setMinistriesList] = useState<Ministry[]>(initialMinistries);
   const [assignments, setAssignments] = useState<MinistryAssignment[]>(initialAssignments);
@@ -452,9 +455,27 @@ export function MinisteriosClient({
                 </div>
 
                 <h3 className="text-xl font-bold text-navy mb-1.5">{min.name}</h3>
-                <p className="text-gray-500 text-xs line-clamp-3 mb-4 leading-relaxed">
+                <p className="text-gray-500 text-xs line-clamp-3 mb-3 leading-relaxed">
                   {min.description}
                 </p>
+
+                {/* Saldo / Fondos del Ministerio */}
+                <div className="mb-3.5 p-2.5 sm:p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/70 flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <div className="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
+                      <Wallet className="w-4 h-4 text-emerald-600" />
+                    </div>
+                    <div>
+                      <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-800 block">
+                        Fondos Disponibles
+                      </span>
+                      <span className="text-[11px] text-emerald-600/90 font-medium">Tesorería</span>
+                    </div>
+                  </div>
+                  <span className="text-sm font-black text-emerald-700">
+                    ${(ministryBalances[min.id] || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                  </span>
+                </div>
 
                 {/* Pastores Encargados */}
                 {min.pastor && (
