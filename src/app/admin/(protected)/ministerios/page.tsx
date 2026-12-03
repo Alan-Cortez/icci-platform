@@ -24,7 +24,20 @@ export default async function AdminMinisteriosPage() {
           .orderBy(asc(ministries.name))
       : Promise.resolve([]),
     isLeaderView
-      ? Promise.resolve([])
+      ? accessibleIds && accessibleIds.length > 0
+        ? db
+            .select({
+              id: users.id,
+              name: users.name,
+              email: users.email,
+              phone: users.phone,
+              role: users.role,
+              ministryId: users.ministryId,
+            })
+            .from(users)
+            .where(inArray(users.ministryId, accessibleIds))
+            .orderBy(asc(users.name))
+        : Promise.resolve([])
       : db
           .select({
             id: users.id,
@@ -32,6 +45,7 @@ export default async function AdminMinisteriosPage() {
             email: users.email,
             phone: users.phone,
             role: users.role,
+            ministryId: users.ministryId,
           })
           .from(users)
           .orderBy(asc(users.name)),

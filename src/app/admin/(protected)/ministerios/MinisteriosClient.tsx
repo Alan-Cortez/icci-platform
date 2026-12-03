@@ -37,6 +37,7 @@ interface SimpleUser {
   email: string | null;
   phone: string | null;
   role: string;
+  ministryId?: string | null;
 }
 
 interface SimpleMember {
@@ -434,6 +435,70 @@ export function MinisteriosClient({
             min.leader || (min.leaderId ? userMap.get(min.leaderId) : null);
           const minAssignments = assignments.filter((a) => a.ministryId === min.id);
 
+          // Collect all unique leaders from:
+          // 1. Primary leader field on ministry
+          // 2. Users assigned with role="leader" and ministryId === min.id
+          // 3. Team members assigned with role="lider" in ministry_member
+          const leadersList: Array<{
+            name: string;
+            email?: string | null;
+            phone?: string | null;
+          }> = [];
+
+          const addLeaderUnique = (entry: {
+            name: string | null | undefined;
+            email?: string | null;
+            phone?: string | null;
+          }) => {
+            const cleanName = entry.name?.trim();
+            if (!cleanName) return;
+            const normEmail = entry.email?.trim().toLowerCase();
+            const normName = cleanName.toLowerCase();
+            const existing = leadersList.find(
+              (l) =>
+                (normEmail && l.email && l.email.trim().toLowerCase() === normEmail) ||
+                l.name.trim().toLowerCase() === normName
+            );
+            if (existing) {
+              if (!existing.email && entry.email) existing.email = entry.email;
+              if (!existing.phone && entry.phone) existing.phone = entry.phone;
+            } else {
+              leadersList.push({
+                name: cleanName,
+                email: entry.email || null,
+                phone: entry.phone || null,
+              });
+            }
+          };
+
+          if (leaderDisplayName) {
+            addLeaderUnique({
+              name: leaderDisplayName,
+              email: min.leaderEmail,
+              phone: min.leaderPhone,
+            });
+          }
+
+          for (const u of usersList) {
+            if (u.role === "leader" && u.ministryId === min.id) {
+              addLeaderUnique({
+                name: u.name || u.email || "Líder",
+                email: u.email,
+                phone: u.phone,
+              });
+            }
+          }
+
+          for (const a of minAssignments) {
+            if (a.role === "lider") {
+              addLeaderUnique({
+                name: a.memberName,
+                email: a.email,
+                phone: a.phone || a.memberPhone,
+              });
+            }
+          }
+
           return (
             <div
               key={min.id}
@@ -504,29 +569,44 @@ export function MinisteriosClient({
                   </div>
                 )}
 
-                {/* Líder asignado */}
-                <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100 mb-3 space-y-1">
+                {/* Líder(es) asignados */}
+                <div className="p-3 bg-gray-50 rounded-2xl border border-gray-100 mb-3 space-y-2">
                   <span className="text-[10px] font-bold uppercase tracking-wider text-gray-400 block">
-                    Líder Responsable
+                    {leadersList.length > 1
+                      ? `Líderes Responsables (${leadersList.length})`
+                      : "Líder Responsable"}
                   </span>
-                  <div className="flex items-center gap-2">
-                    <UserCheck className="w-4 h-4 text-gold shrink-0" />
-                    <span className="text-xs font-bold text-navy truncate">
-                      {leaderDisplayName || "Por asignar"}
-                    </span>
-                  </div>
-                  {(min.leaderEmail || min.leaderPhone) && (
-                    <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-gray-500 pl-6">
-                      {min.leaderEmail && (
-                        <span className="flex items-center gap-1 truncate">
-                          <Mail className="w-3 h-3 text-gray-400 shrink-0" /> {min.leaderEmail}
-                        </span>
-                      )}
-                      {min.leaderPhone && (
-                        <span className="flex items-center gap-1">
-                          <Phone className="w-3 h-3 text-gray-400 shrink-0" /> {min.leaderPhone}
-                        </span>
-                      )}
+                  {leadersList.length === 0 ? (
+                    <div className="flex items-center gap-2">
+                      <UserCheck className="w-4 h-4 text-gold shrink-0" />
+                      <span className="text-xs font-bold text-navy truncate">Por asignar</span>
+                    </div>
+                  ) : (
+                    <div className="space-y-2">
+                      {leadersList.map((leader, idx) => (
+                        <div key={`${leader.name}-${idx}`} className="space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <UserCheck className="w-4 h-4 text-gold shrink-0" />
+                            <span className="text-xs font-bold text-navy truncate">
+                              {leader.name}
+                            </span>
+                          </div>
+                          {(leader.email || leader.phone) && (
+                            <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-[11px] text-gray-500 pl-6">
+                              {leader.email && (
+                                <span className="flex items-center gap-1 truncate">
+                                  <Mail className="w-3 h-3 text-gray-400 shrink-0" /> {leader.email}
+                                </span>
+                              )}
+                              {leader.phone && (
+                                <span className="flex items-center gap-1">
+                                  <Phone className="w-3 h-3 text-gray-400 shrink-0" /> {leader.phone}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>

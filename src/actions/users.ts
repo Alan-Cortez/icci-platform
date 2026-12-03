@@ -61,17 +61,22 @@ export async function updateUserRole(
       })
       .where(eq(users.id, userId));
 
-    // If assigned as leader of a ministry, sync the ministry's leader fields
+    // If assigned as leader of a ministry, sync the ministry's primary leader fields only if empty or same user
     if (role === "leader" && assignedMinistryId) {
-      await db
-        .update(ministries)
-        .set({
-          leaderId: userId,
-          leader: target.name || "Líder Asignado",
-          ...(target.email ? { leaderEmail: target.email } : {}),
-          ...(target.phone ? { leaderPhone: target.phone } : {}),
-        })
-        .where(eq(ministries.id, assignedMinistryId));
+      const existingMinistry = await db.query.ministries.findFirst({
+        where: eq(ministries.id, assignedMinistryId),
+      });
+      if (existingMinistry && (!existingMinistry.leaderId || existingMinistry.leaderId === userId)) {
+        await db
+          .update(ministries)
+          .set({
+            leaderId: userId,
+            leader: target.name || "Líder Asignado",
+            ...(target.email ? { leaderEmail: target.email } : {}),
+            ...(target.phone ? { leaderPhone: target.phone } : {}),
+          })
+          .where(eq(ministries.id, assignedMinistryId));
+      }
     }
 
     revalidatePath("/admin");
