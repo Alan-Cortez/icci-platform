@@ -19,6 +19,9 @@ import {
   Crown,
   ShieldCheck,
   Wallet,
+  Upload,
+  ExternalLink,
+  ClipboardList,
 } from "lucide-react";
 import {
   createMinistry,
@@ -28,8 +31,9 @@ import {
   updateMinistryMemberRole,
   removeMemberFromMinistry,
 } from "@/actions/ministries";
+import { createTreasuryRequest, uploadTreasuryReceipt } from "@/actions/treasury";
 import { cn } from "@/lib/utils";
-import type { Ministry } from "@/db/schema";
+import type { Ministry, TreasuryRequest } from "@/db/schema";
 
 interface SimpleUser {
   id: string;
@@ -69,6 +73,7 @@ export function MinisteriosClient({
   isLeaderView = false,
   isReadOnly = false,
   ministryBalances = {},
+  initialTreasuryRequests = [],
 }: {
   initialMinistries: Ministry[];
   usersList: SimpleUser[];
@@ -78,12 +83,26 @@ export function MinisteriosClient({
   isLeaderView?: boolean;
   isReadOnly?: boolean;
   ministryBalances?: Record<string, number>;
+  initialTreasuryRequests?: TreasuryRequest[];
 }) {
   const [ministriesList, setMinistriesList] = useState<Ministry[]>(initialMinistries);
   const [assignments, setAssignments] = useState<MinistryAssignment[]>(initialAssignments);
+  const [requestsList, setRequestsList] = useState<TreasuryRequest[]>(initialTreasuryRequests);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState<string>("all");
   const [isUpdating, setIsUpdating] = useState<string | null>(null);
+
+  // Treasury Request Modal State
+  const [requestMinistry, setRequestMinistry] = useState<Ministry | null>(null);
+  const [reqForm, setReqForm] = useState({
+    requestType: "presupuesto" as "presupuesto" | "reembolso",
+    category: "operativo",
+    amount: "",
+    description: "",
+    receiptUrl: "",
+  });
+  const [isUploadingReqReceipt, setIsUploadingReqReceipt] = useState(false);
+  const [isSubmittingReq, setIsSubmittingReq] = useState(false);
 
   // Edit / Create Modal State
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -163,6 +182,70 @@ export function MinisteriosClient({
     setSelectedMemberRole("servidor");
     setSelectedMemberEmail("");
     setSelectedMemberPhone("");
+  }
+
+  function openRequestModal(m: Ministry) {
+    setRequestMinistry(m);
+    setReqForm({
+      requestType: "presupuesto",
+      category: "operativo",
+      amount: "",
+      description: "",
+      receiptUrl: "",
+    });
+  }
+
+  async function handleRequestReceiptUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingReqReceipt(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await uploadTreasuryReceipt(fd);
+      if (res.success && res.url) {
+        setReqForm((prev) => ({ ...prev, receiptUrl: res.url! }));
+      } else {
+        alert(res.error || "No se pudo subir el comprobante.");
+      }
+    } finally {
+      setIsUploadingReqReceipt(false);
+    }
+  }
+
+  async function handleSubmitRequest(e: React.FormEvent) {
+    e.preventDefault();
+    if (!requestMinistry) return;
+    const numAmount = parseFloat(reqForm.amount);
+    if (isNaN(numAmount) || numAmount <= 0) {
+      alert("Ingresa un monto válido mayor a 0.");
+      return;
+    }
+    if (!reqForm.description.trim()) {
+      alert("Describe el motivo de la solicitud.");
+      return;
+    }
+
+    setIsSubmittingReq(true);
+    try {
+      const res = await createTreasuryRequest({
+        ministryId: requestMinistry.id,
+        requestType: reqForm.requestType,
+        category: reqForm.category,
+        amount: numAmount,
+        description: reqForm.description,
+        receiptUrl: reqForm.receiptUrl || null,
+      });
+
+      if (res.success && res.request) {
+        setRequestsList((prev) => [res.request!, ...prev]);
+        setRequestMinistry(null);
+      } else {
+        alert(res.error || "No se pudo enviar la solicitud.");
+      }
+    } finally {
+      setIsSubmittingReq(false);
+    }
   }
 
   async function handleSaveMinistry(e: React.FormEvent) {
@@ -525,21 +608,61 @@ export function MinisteriosClient({
                 </p>
 
                 {/* Saldo / Fondos del Ministerio */}
-                <div className="mb-3.5 p-2.5 sm:p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/70 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
-                      <Wallet className="w-4 h-4 text-emerald-600" />
+                <div className="mb-3.5 p-2.5 sm:p-3 rounded-2xl bg-emerald-50/70 border border-emerald-200/70 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <div className="w-7 h-7 rounded-lg bg-emerald-500/10 flex items-center justify-center shrink-0">
+                        <Wallet className="w-4 h-4 text-emerald-600" />
+                      </div>
+                      <div>
+                        <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-800 block">
+                          Fondos Disponibles
+                        </span>
+                        <span className="text-[11px] text-emerald-600/90 font-medium">Tesorería</span>
+                      </div>
                     </div>
-                    <div>
-                      <span className="text-[10px] uppercase font-bold tracking-wider text-emerald-800 block">
-                        Fondos Disponibles
+                    <div className="text-right">
+                      <span className="text-sm font-black text-emerald-700 block">
+                        ${(ministryBalances[min.id] || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                       </span>
-                      <span className="text-[11px] text-emerald-600/90 font-medium">Tesorería</span>
+                      {!isReadOnly && (
+                        <button
+                          type="button"
+                          onClick={() => openRequestModal(min)}
+                          className="text-[10px] font-bold text-navy hover:text-gold-dark underline cursor-pointer"
+                        >
+                          Solicitar Fondo / Reembolso
+                        </button>
+                      )}
                     </div>
                   </div>
-                  <span className="text-sm font-black text-emerald-700">
-                    ${(ministryBalances[min.id] || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-                  </span>
+                  {requestsList.filter((r) => r.ministryId === min.id).slice(0, 2).map((req) => (
+                    <div
+                      key={req.id}
+                      className="text-[11px] px-2.5 py-1.5 rounded-xl bg-white/90 border border-emerald-100 flex items-center justify-between gap-2"
+                    >
+                      <span className="truncate text-gray-700 font-medium">
+                        {req.requestType === "reembolso" ? "Reembolso" : "Presupuesto"}: {req.description}
+                      </span>
+                      <span
+                        className={cn(
+                          "px-1.5 py-0.5 rounded-md text-[10px] font-bold shrink-0",
+                          req.status === "pending"
+                            ? "bg-amber-100 text-amber-800"
+                            : req.status === "approved"
+                            ? "bg-emerald-100 text-emerald-800"
+                            : "bg-rose-100 text-rose-800"
+                        )}
+                      >
+                        ${Number(req.amount).toLocaleString("es-MX")} •{" "}
+                        {req.status === "pending"
+                          ? "Pendiente"
+                          : req.status === "approved"
+                          ? "Aprobada"
+                          : "Rechazada"}
+                      </span>
+                    </div>
+                  ))}
                 </div>
 
                 {/* Pastores Encargados */}
@@ -1205,6 +1328,157 @@ export function MinisteriosClient({
                 </div>
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Modal: Solicitud de Presupuesto / Reembolso */}
+      {requestMinistry && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-2xl border border-gray-100 my-8">
+            <div className="flex items-center justify-between pb-3 border-b border-gray-100 mb-4">
+              <div>
+                <h3 className="text-lg font-black text-navy flex items-center gap-2">
+                  <ClipboardList className="w-5 h-5 text-gold" /> Solicitar Fondo / Reembolso
+                </h3>
+                <p className="text-xs text-gray-500">
+                  Ministerio: <strong className="text-navy">{requestMinistry.name}</strong>
+                </p>
+              </div>
+              <button
+                onClick={() => setRequestMinistry(null)}
+                className="p-1.5 rounded-xl text-gray-400 hover:text-navy hover:bg-gray-100 cursor-pointer"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSubmitRequest} className="space-y-3.5">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => setReqForm((p) => ({ ...p, requestType: "presupuesto" }))}
+                  className={cn(
+                    "py-2 rounded-xl text-xs font-bold border cursor-pointer",
+                    reqForm.requestType === "presupuesto"
+                      ? "bg-navy text-white border-navy"
+                      : "bg-gray-50 text-gray-600 border-gray-200"
+                  )}
+                >
+                  Presupuesto / Compra
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setReqForm((p) => ({ ...p, requestType: "reembolso" }))}
+                  className={cn(
+                    "py-2 rounded-xl text-xs font-bold border cursor-pointer",
+                    reqForm.requestType === "reembolso"
+                      ? "bg-navy text-white border-navy"
+                      : "bg-gray-50 text-gray-600 border-gray-200"
+                  )}
+                >
+                  Reembolso de Ticket
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-600 mb-1">
+                    Monto ($ MXN) *
+                  </label>
+                  <input
+                    type="number"
+                    step="0.01"
+                    required
+                    value={reqForm.amount}
+                    onChange={(e) => setReqForm((p) => ({ ...p, amount: e.target.value }))}
+                    placeholder="0.00"
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-bold text-navy focus:outline-none focus:ring-2 focus:ring-gold/50"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-gray-600 mb-1">
+                    Categoría
+                  </label>
+                  <select
+                    value={reqForm.category}
+                    onChange={(e) => setReqForm((p) => ({ ...p, category: e.target.value }))}
+                    className="w-full px-3 py-2 rounded-xl border border-gray-200 text-xs font-semibold text-navy bg-white"
+                  >
+                    <option value="operativo">Gasto Operativo</option>
+                    <option value="suministros">Suministros / Materiales</option>
+                    <option value="evento">Actividad / Evento</option>
+                    <option value="honorarios">Honorarios / Viáticos</option>
+                    <option value="otro">Otro</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-gray-600 mb-1">
+                  Concepto / Motivo *
+                </label>
+                <textarea
+                  required
+                  rows={2}
+                  value={reqForm.description}
+                  onChange={(e) => setReqForm((p) => ({ ...p, description: e.target.value }))}
+                  placeholder="Ej. Compra de material para convivencia de jóvenes..."
+                  className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm focus:outline-none focus:ring-2 focus:ring-gold/50 resize-none"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold uppercase text-gray-600 mb-1">
+                  Foto de Ticket / Cotización (Opcional)
+                </label>
+                <div className="flex flex-wrap items-center gap-2">
+                  <label className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-navy cursor-pointer">
+                    {isUploadingReqReceipt ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin text-gold" />
+                    ) : (
+                      <Upload className="w-3.5 h-3.5 text-gold-dark" />
+                    )}
+                    {isUploadingReqReceipt ? "Subiendo..." : "Adjuntar"}
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={handleRequestReceiptUpload}
+                      disabled={isUploadingReqReceipt}
+                      className="hidden"
+                    />
+                  </label>
+                  {reqForm.receiptUrl && (
+                    <a
+                      href={reqForm.receiptUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:underline"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" /> Archivo listo
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              <div className="pt-3 border-t border-gray-100 flex justify-end gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setRequestMinistry(null)}
+                  disabled={isSubmittingReq}
+                >
+                  Cancelar
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={isSubmittingReq}
+                  className="bg-navy hover:bg-navy/90 text-white font-bold"
+                >
+                  {isSubmittingReq ? "Enviando..." : "Enviar a Tesorería"}
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
       )}

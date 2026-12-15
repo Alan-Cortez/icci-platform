@@ -35,6 +35,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       { href: "/admin/eventos", label: "Eventos Web", icon: "Calendar" },
       { href: "/admin/planeacion", label: "Planeación", icon: "CalendarRange" },
       { href: "/admin/predicaciones", label: "Predicaciones", icon: "BookMarked" },
+      { href: "/admin/predicas", label: "Biblioteca Prédicas", icon: "Video" },
       { href: "/admin/ministerios", label: "Ministerios", icon: "Layers" },
       { href: "/admin/cumpleanos", label: "Cumpleaños", icon: "Cake" },
     ];
@@ -50,6 +51,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
       { href: "/admin/eventos", label: "Eventos Web", icon: "Calendar" },
       { href: "/admin/planeacion", label: "Planeación", icon: "CalendarRange" },
       { href: "/admin/predicaciones", label: "Predicaciones", icon: "BookMarked" },
+      { href: "/admin/predicas", label: "Biblioteca Prédicas", icon: "Video" },
       { href: "/admin/cumpleanos", label: "Cumpleaños", icon: "Cake" },
       { href: "/admin/ministerios", label: "Ministerios", icon: "Layers" },
       {

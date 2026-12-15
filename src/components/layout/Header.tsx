@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
-import { Menu, X, ChevronDown, LogIn, Calendar, Church, LogOut, BookOpen, Heart, Shield } from "lucide-react";
+import { Menu, X, ChevronDown, LogIn, Calendar, Church, LogOut, BookOpen, Heart, Shield, PlayCircle } from "lucide-react";
 import { signIn, signOut } from "next-auth/react";
 import { ADMIN_PANEL_ROLES, getRoleLabel } from "@/lib/roles";
 import { cn } from "@/lib/utils";
@@ -16,6 +16,7 @@ const NAV = [
     label: "Iglesia",
     children: [
       { label: "Servicios", href: "/campus/allende", icon: Church   },
+      { label: "Prédicas",  href: "/predicas",       icon: PlayCircle },
       { label: "Eventos",   href: "/eventos",        icon: Calendar },
       { label: "Devocionales", href: "/devocionales", icon: BookOpen },
       { label: "Testimonios",  href: "/testimonios",   icon: Heart    },

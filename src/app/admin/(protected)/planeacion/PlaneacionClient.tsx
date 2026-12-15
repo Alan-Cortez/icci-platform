@@ -21,12 +21,19 @@ import {
   List,
   LayoutGrid,
   Eye,
+  MessageCircle,
+  Mail,
 } from "lucide-react";
 import {
   createPlanningEvent,
   updatePlanningEvent,
   deletePlanningEvent,
 } from "@/actions/planning";
+import {
+  buildWhatsAppUrl,
+  buildMailtoUrl,
+  formatPlanningEventReminder,
+} from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 import type { PlanningEvent, Ministry } from "@/db/schema";
 
@@ -1352,6 +1359,51 @@ export function PlaneacionClient({
 
                         <td className="px-6 py-4 text-right whitespace-nowrap">
                           <div className="flex items-center justify-end gap-1.5">
+                            <a
+                              href={buildWhatsAppUrl(
+                                null,
+                                formatPlanningEventReminder({
+                                  title: ev.title,
+                                  ministryName: minName,
+                                  dateStr: new Date(ev.date).toLocaleDateString("es-MX", {
+                                    weekday: "long",
+                                    day: "numeric",
+                                    month: "long",
+                                    timeZone: "UTC",
+                                  }),
+                                  timeStr: ev.timeStr,
+                                  responsible: ev.responsible,
+                                })
+                              )}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl transition-colors"
+                              title="Compartir / Recordar por WhatsApp"
+                            >
+                              <MessageCircle className="w-4 h-4" />
+                            </a>
+                            <a
+                              href={buildMailtoUrl(
+                                null,
+                                `Recordatorio: ${ev.title} (${minName})`,
+                                formatPlanningEventReminder({
+                                  title: ev.title,
+                                  ministryName: minName,
+                                  dateStr: new Date(ev.date).toLocaleDateString("es-MX", {
+                                    weekday: "long",
+                                    day: "numeric",
+                                    month: "long",
+                                    timeZone: "UTC",
+                                  }),
+                                  timeStr: ev.timeStr,
+                                  responsible: ev.responsible,
+                                })
+                              )}
+                              className="p-2 text-blue-600 hover:bg-blue-50 rounded-xl transition-colors"
+                              title="Enviar recordatorio por Correo"
+                            >
+                              <Mail className="w-4 h-4" />
+                            </a>
                             {editable ? (
                               <>
                                 <button

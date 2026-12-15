@@ -1,7 +1,7 @@
 import { db } from "@/db";
-import { ministries, ministryMembers, members, users, treasuryTransactions } from "@/db/schema";
+import { ministries, ministryMembers, members, users, treasuryTransactions, treasuryRequests } from "@/db/schema";
 import { MinisteriosClient } from "./MinisteriosClient";
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import { requireRole, getAccessibleMinistryIds } from "@/lib/admin-auth";
 import { ADMIN_PANEL_ROLES } from "@/lib/roles";
 
@@ -97,6 +97,17 @@ export default async function AdminMinisteriosPage() {
     }
   }
 
+  const rawTreasuryRequests =
+    accessibleIds === null
+      ? await db.select().from(treasuryRequests).orderBy(desc(treasuryRequests.createdAt))
+      : accessibleIds.length > 0
+      ? await db
+          .select()
+          .from(treasuryRequests)
+          .where(inArray(treasuryRequests.ministryId, accessibleIds))
+          .orderBy(desc(treasuryRequests.createdAt))
+      : [];
+
   const initialAssignments = rawAssignments.map((row) => ({
     id: row.id,
     ministryId: row.ministryId,
@@ -120,6 +131,7 @@ export default async function AdminMinisteriosPage() {
       isLeaderView={isLeaderView}
       isReadOnly={isReadOnly}
       ministryBalances={ministryBalances}
+      initialTreasuryRequests={rawTreasuryRequests}
     />
   );
 }

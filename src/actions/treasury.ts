@@ -4,14 +4,16 @@ import { db } from "@/db";
 import {
   treasuryTransactions,
   treasuryPercentageRules,
+  treasuryRequests,
   ministries,
   campuses,
   users,
   type NewTreasuryTransaction,
   type TreasuryTransaction,
 } from "@/db/schema";
-import { getCurrentAdminUser } from "@/lib/admin-auth";
+import { getCurrentAdminUser, getAccessibleMinistryIds } from "@/lib/admin-auth";
 import { canManageTreasury, isFullAdminRole } from "@/lib/roles";
+import { uploadImage } from "@/lib/upload";
 import { eq, desc, and, gte, lte, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 
@@ -87,6 +89,7 @@ export async function getTreasuryData(filters?: {
         description: treasuryTransactions.description,
         responsible: treasuryTransactions.responsible,
         receiptNumber: treasuryTransactions.receiptNumber,
+        receiptUrl: treasuryTransactions.receiptUrl,
         isDistributed: treasuryTransactions.isDistributed,
         parentTransactionId: treasuryTransactions.parentTransactionId,
         createdByUserId: treasuryTransactions.createdByUserId,
@@ -102,6 +105,12 @@ export async function getTreasuryData(filters?: {
       .from(treasuryPercentageRules)
       .where(effectiveCampusId ? eq(treasuryPercentageRules.campusId, effectiveCampusId) : undefined),
   ]);
+
+  const rawRequests = await db
+    .select()
+    .from(treasuryRequests)
+    .where(effectiveCampusId ? eq(treasuryRequests.campusId, effectiveCampusId) : undefined)
+    .orderBy(desc(treasuryRequests.createdAt));
 
   // Ministry Map & Campus Map for fast lookup
   const ministryMap = new Map(allMinistries.map((m) => [m.id, m.name]));
@@ -176,11 +185,18 @@ export async function getTreasuryData(filters?: {
     campusName: tx.campusId ? campusMap.get(tx.campusId) || "Campus" : "General / Central",
   }));
 
+  const requests = rawRequests.map((req) => ({
+    ...req,
+    ministryName: ministryMap.get(req.ministryId) || "Ministerio",
+    campusName: req.campusId ? campusMap.get(req.campusId) || "Campus" : "General",
+  }));
+
   return {
     transactions,
     ministries: allMinistries,
     campuses: allCampuses,
     percentageRules,
+    requests,
     summary: {
       totalIncome,
       totalExpense,
@@ -204,6 +220,7 @@ export async function createTreasuryTransaction(data: {
   description: string;
   responsible?: string | null;
   receiptNumber?: string | null;
+  receiptUrl?: string | null;
   applyPercentageSplit?: boolean;
 }) {
   const user = await requireTreasuryAccess();
@@ -236,6 +253,7 @@ export async function createTreasuryTransaction(data: {
         description: data.description.trim(),
         responsible: data.responsible?.trim() || null,
         receiptNumber: data.receiptNumber?.trim() || null,
+        receiptUrl: data.receiptUrl?.trim() || null,
         isDistributed: false,
         createdByUserId: user.id,
       })
@@ -302,6 +320,7 @@ export async function updateTreasuryTransaction(
     description?: string;
     responsible?: string | null;
     receiptNumber?: string | null;
+    receiptUrl?: string | null;
   }
 ) {
   await requireTreasuryAccess();
@@ -326,6 +345,7 @@ export async function updateTreasuryTransaction(
     if (data.description !== undefined) updatePayload.description = data.description.trim();
     if (data.responsible !== undefined) updatePayload.responsible = data.responsible?.trim() || null;
     if (data.receiptNumber !== undefined) updatePayload.receiptNumber = data.receiptNumber?.trim() || null;
+    if (data.receiptUrl !== undefined) updatePayload.receiptUrl = data.receiptUrl?.trim() || null;
 
     await db
       .update(treasuryTransactions)
@@ -467,4 +487,158 @@ export async function getMinistryTreasuryBalance(ministryId: string) {
     totalExpense,
     recentTransactions: txs,
   };
+}
+
+/**
+ * Upload receipt image or PDF to Vercel Blob for treasury transactions or budget requests
+ */
+export async function uploadTreasuryReceipt(formData: FormData) {
+  const user = await getCurrentAdminUser();
+  if (!user) {
+    return { success: false, error: "No autenticado." };
+  }
+
+  const file = formData.get("file") as File | null;
+  if (!file || file.size === 0) {
+    return { success: false, error: "No se seleccionó ningún archivo." };
+  }
+
+  if (file.size > 10 * 1024 * 1024) {
+    return { success: false, error: "El archivo no puede pesar más de 10 MB." };
+  }
+
+  try {
+    const url = await uploadImage(file);
+    if (!url) {
+      return { success: false, error: "No se pudo subir el archivo." };
+    }
+    return { success: true, url };
+  } catch (err) {
+    console.error("Receipt upload error:", err);
+    return { success: false, error: "Error al subir el comprobante." };
+  }
+}
+
+/**
+ * Create a budget/reimbursement request from a ministry leader (or admin/treasurer)
+ */
+export async function createTreasuryRequest(data: {
+  ministryId: string;
+  campusId?: string | null;
+  requestType: "presupuesto" | "reembolso";
+  category?: string;
+  amount: number;
+  description: string;
+  receiptUrl?: string | null;
+}) {
+  const user = await getCurrentAdminUser();
+  if (!user) {
+    return { success: false, error: "No autenticado." };
+  }
+
+  const accessibleIds = await getAccessibleMinistryIds(user);
+  if (accessibleIds !== null && !accessibleIds.includes(data.ministryId)) {
+    return { success: false, error: "No tienes permiso para solicitar fondos de este ministerio." };
+  }
+
+  const numAmount = Math.max(0, Number(data.amount) || 0);
+  if (numAmount <= 0) {
+    return { success: false, error: "El monto debe ser mayor a 0." };
+  }
+
+  if (!data.description || !data.description.trim()) {
+    return { success: false, error: "Describe el motivo o concepto de la solicitud." };
+  }
+
+  try {
+    const [created] = await db
+      .insert(treasuryRequests)
+      .values({
+        ministryId: data.ministryId,
+        campusId: data.campusId || user.campusId || null,
+        requestedByUserId: user.id,
+        requestedByName: user.name || user.email || "Líder",
+        requestType: data.requestType || "presupuesto",
+        category: data.category || "operativo",
+        amount: numAmount,
+        description: data.description.trim(),
+        receiptUrl: data.receiptUrl?.trim() || null,
+        status: "pending",
+      })
+      .returning();
+
+    revalidatePath("/admin/tesoreria");
+    revalidatePath("/admin/ministerios");
+    revalidatePath("/admin");
+    return { success: true, request: created };
+  } catch (err) {
+    console.error("Error creating treasury request:", err);
+    return { success: false, error: "Error al enviar la solicitud." };
+  }
+}
+
+/**
+ * Review (approve or reject) a ministry budget/reimbursement request
+ */
+export async function reviewTreasuryRequest(
+  id: string,
+  decision: "approved" | "rejected",
+  reviewNotes?: string | null
+) {
+  const user = await requireTreasuryAccess();
+
+  try {
+    const existing = await db.query.treasuryRequests.findFirst({
+      where: eq(treasuryRequests.id, id),
+    });
+    if (!existing) {
+      return { success: false, error: "Solicitud no encontrada." };
+    }
+    if (existing.status !== "pending") {
+      return { success: false, error: "Esta solicitud ya fue revisada." };
+    }
+
+    let createdTransactionId: string | null = null;
+
+    if (decision === "approved") {
+      const prefix = existing.requestType === "reembolso" ? "[Reembolso Aprobado]" : "[Presupuesto Aprobado]";
+      const [tx] = await db
+        .insert(treasuryTransactions)
+        .values({
+          campusId: existing.campusId || null,
+          ministryId: existing.ministryId,
+          type: "expense",
+          category: existing.category || "operativo",
+          amount: existing.amount,
+          date: new Date(),
+          paymentMethod: "efectivo",
+          description: `${prefix} ${existing.description}`,
+          responsible: existing.requestedByName,
+          receiptUrl: existing.receiptUrl || null,
+          isDistributed: false,
+          createdByUserId: user.id,
+        })
+        .returning();
+      createdTransactionId = tx.id;
+    }
+
+    await db
+      .update(treasuryRequests)
+      .set({
+        status: decision,
+        reviewNotes: reviewNotes?.trim() || null,
+        reviewedByUserId: user.id,
+        reviewedAt: new Date(),
+        transactionId: createdTransactionId,
+      })
+      .where(eq(treasuryRequests.id, id));
+
+    revalidatePath("/admin/tesoreria");
+    revalidatePath("/admin/ministerios");
+    revalidatePath("/admin");
+    return { success: true };
+  } catch (err) {
+    console.error("Error reviewing treasury request:", err);
+    return { success: false, error: "Error al procesar la revisión." };
+  }
 }

@@ -23,6 +23,7 @@ export default async function AdminTesoreriaPage() {
       ministries={initialData.ministries}
       campuses={initialData.campuses}
       percentageRules={initialData.percentageRules}
+      initialRequests={initialData.requests}
       initialSummary={initialData.summary}
       userRole={user.role}
       userCampusId={user.campusId}

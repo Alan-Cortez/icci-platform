@@ -19,12 +19,19 @@ import {
   User,
   X,
   Eye,
+  MessageCircle,
+  Mail,
 } from "lucide-react";
 import {
   createPreachingSchedule,
   updatePreachingSchedule,
   deletePreachingSchedule,
 } from "@/actions/preachings";
+import {
+  buildWhatsAppUrl,
+  buildMailtoUrl,
+  formatPreachingReminder,
+} from "@/lib/notifications";
 import { cn } from "@/lib/utils";
 import type { PreachingSchedule } from "@/db/schema";
 
@@ -930,6 +937,59 @@ export function PredicacionesClient({
                     {canManage && (
                       <td className="px-6 py-4 text-right whitespace-nowrap">
                         <div className="flex items-center justify-end gap-1.5">
+                          <a
+                            href={buildWhatsAppUrl(
+                              null,
+                              formatPreachingReminder({
+                                preacherName: item.preacherName,
+                                serviceName: item.serviceName,
+                                dateStr: new Date(item.date).toLocaleDateString("es-MX", {
+                                  weekday: "long",
+                                  day: "numeric",
+                                  month: "long",
+                                  timeZone: "UTC",
+                                }),
+                                timeStr: item.timeStr,
+                                campusName: item.campusId
+                                  ? `Campus ${campusMap.get(item.campusId) || item.campusId}`
+                                  : "General",
+                                topic: item.topic,
+                              })
+                            )}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-2 text-emerald-600 hover:bg-emerald-50 rounded-xl"
+                            title="Enviar recordatorio por WhatsApp"
+                          >
+                            <MessageCircle className="w-4 h-4" />
+                          </a>
+                          <a
+                            href={buildMailtoUrl(
+                              preachersSuggestions.find(
+                                (p) => (p.name || "").toLowerCase() === item.preacherName.toLowerCase()
+                              )?.email,
+                              `Recordatorio de Predicacion - ${item.serviceName}`,
+                              formatPreachingReminder({
+                                preacherName: item.preacherName,
+                                serviceName: item.serviceName,
+                                dateStr: new Date(item.date).toLocaleDateString("es-MX", {
+                                  weekday: "long",
+                                  day: "numeric",
+                                  month: "long",
+                                  timeZone: "UTC",
+                                }),
+                                timeStr: item.timeStr,
+                                campusName: item.campusId
+                                  ? `Campus ${campusMap.get(item.campusId) || item.campusId}`
+                                  : "General",
+                                topic: item.topic,
+                              })
+                            )}
+                            className="p-2 text-blue-600 hover:bg-blue-50 rounded-xl"
+                            title="Enviar recordatorio por Correo"
+                          >
+                            <Mail className="w-4 h-4" />
+                          </a>
                           <button
                             onClick={() => openEditModal(item)}
                             className="p-2 text-gray-500 hover:text-navy hover:bg-gray-100 rounded-xl"

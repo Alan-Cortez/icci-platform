@@ -24,6 +24,13 @@ import {
   Clock,
   ChevronRight,
   Sparkles,
+  Download,
+  Printer,
+  Upload,
+  ExternalLink,
+  ClipboardList,
+  Check,
+  Ban,
 } from "lucide-react";
 import {
   createTreasuryTransaction,
@@ -32,6 +39,8 @@ import {
   savePercentageRule,
   deletePercentageRule,
   getTreasuryData,
+  reviewTreasuryRequest,
+  uploadTreasuryReceipt,
 } from "@/actions/treasury";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +56,7 @@ interface TransactionItem {
   description: string;
   responsible: string | null;
   receiptNumber: string | null;
+  receiptUrl: string | null;
   isDistributed: boolean;
   parentTransactionId: string | null;
   createdByUserId: string | null;
@@ -74,6 +84,25 @@ interface PercentageRuleItem {
   percentage: number;
   isActive: boolean;
   createdAt: Date | number | null;
+}
+
+interface TreasuryRequestItem {
+  id: string;
+  ministryId: string;
+  campusId: string | null;
+  requestedByUserId: string;
+  requestedByName: string;
+  requestType: "presupuesto" | "reembolso";
+  category: string;
+  amount: number;
+  description: string;
+  receiptUrl: string | null;
+  status: "pending" | "approved" | "rejected";
+  reviewNotes: string | null;
+  reviewedAt: Date | number | null;
+  createdAt: Date | number | null;
+  ministryName: string;
+  campusName: string;
 }
 
 interface SummaryData {
@@ -118,6 +147,7 @@ export function TesoreriaClient({
   ministries,
   campuses,
   percentageRules,
+  initialRequests = [],
   initialSummary,
   userRole,
   userCampusId,
@@ -126,14 +156,20 @@ export function TesoreriaClient({
   ministries: MinistryItem[];
   campuses: CampusItem[];
   percentageRules: PercentageRuleItem[];
+  initialRequests?: TreasuryRequestItem[];
   initialSummary: SummaryData;
   userRole: string;
   userCampusId?: string | null;
 }) {
-  const [activeTab, setActiveTab] = useState<"movimientos" | "ministerios" | "porcentajes">("movimientos");
+  const [activeTab, setActiveTab] = useState<
+    "movimientos" | "ministerios" | "porcentajes" | "solicitudes"
+  >("movimientos");
   const [transactions, setTransactions] = useState<TransactionItem[]>(initialTransactions);
   const [rules, setRules] = useState<PercentageRuleItem[]>(percentageRules);
+  const [requests, setRequests] = useState<TreasuryRequestItem[]>(initialRequests);
   const [summary, setSummary] = useState<SummaryData>(initialSummary);
+  const [isUploadingReceipt, setIsUploadingReceipt] = useState(false);
+  const [reviewingId, setReviewingId] = useState<string | null>(null);
 
   // Filters
   const [typeFilter, setTypeFilter] = useState<"all" | "income" | "expense">("all");
@@ -162,6 +198,7 @@ export function TesoreriaClient({
     description: "",
     responsible: "",
     receiptNumber: "",
+    receiptUrl: "",
     applyPercentageSplit: false,
   });
 
@@ -219,6 +256,7 @@ export function TesoreriaClient({
       description: "",
       responsible: "",
       receiptNumber: "",
+      receiptUrl: "",
       applyPercentageSplit: false,
     });
     setIsTxModalOpen(true);
@@ -238,6 +276,7 @@ export function TesoreriaClient({
       description: tx.description,
       responsible: tx.responsible || "",
       receiptNumber: tx.receiptNumber || "",
+      receiptUrl: tx.receiptUrl || "",
       applyPercentageSplit: false,
     });
     setIsTxModalOpen(true);
@@ -270,6 +309,7 @@ export function TesoreriaClient({
           description: txFormData.description,
           responsible: txFormData.responsible || null,
           receiptNumber: txFormData.receiptNumber || null,
+          receiptUrl: txFormData.receiptUrl || null,
         });
 
         if (res.success) {
@@ -290,6 +330,7 @@ export function TesoreriaClient({
           description: txFormData.description,
           responsible: txFormData.responsible || null,
           receiptNumber: txFormData.receiptNumber || null,
+          receiptUrl: txFormData.receiptUrl || null,
           applyPercentageSplit: txFormData.applyPercentageSplit,
         });
 
@@ -414,9 +455,202 @@ export function TesoreriaClient({
       });
       setTransactions(data.transactions);
       setRules(data.percentageRules);
+      setRequests(data.requests || []);
       setSummary(data.summary);
     } finally {
       setIsFiltering(false);
+    }
+  }
+
+  async function handleReceiptFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUploadingReceipt(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await uploadTreasuryReceipt(fd);
+      if (res.success && res.url) {
+        setTxFormData((prev) => ({ ...prev, receiptUrl: res.url! }));
+      } else {
+        alert(res.error || "No se pudo subir el comprobante.");
+      }
+    } finally {
+      setIsUploadingReceipt(false);
+    }
+  }
+
+  async function handleReviewRequest(
+    id: string,
+    decision: "approved" | "rejected"
+  ) {
+    const notes =
+      decision === "rejected"
+        ? prompt("Motivo de rechazo (opcional):")
+        : prompt("Nota de aprobación (opcional):") || "";
+    if (notes === null && decision === "rejected") return;
+
+    setReviewingId(id);
+    try {
+      const res = await reviewTreasuryRequest(id, decision, notes || null);
+      if (res.success) {
+        await reloadData();
+      } else {
+        alert(res.error || "No se pudo procesar la solicitud.");
+      }
+    } finally {
+      setReviewingId(null);
+    }
+  }
+
+  function handleExportCSV() {
+    const headers = [
+      "Fecha",
+      "Tipo",
+      "Categoria",
+      "Concepto",
+      "Ministerio / Destino",
+      "Campus",
+      "Metodo de Pago",
+      "Folio / Recibo",
+      "Responsable",
+      "Monto (MXN)",
+      "Comprobante URL",
+    ];
+    const escapeCell = (val: string | number | null | undefined) => {
+      const str = String(val ?? "").replace(/"/g, '""');
+      return `"${str}"`;
+    };
+
+    const rows = filteredTransactions.map((tx) => [
+      new Date(tx.date).toLocaleDateString("es-MX"),
+      tx.type === "income" ? "Ingreso" : "Salida",
+      CATEGORY_LABELS[tx.category] || tx.category,
+      tx.description,
+      tx.ministryName,
+      tx.campusName,
+      PAYMENT_METHODS[tx.paymentMethod] || tx.paymentMethod,
+      tx.receiptNumber || "",
+      tx.responsible || "",
+      tx.type === "income" ? tx.amount.toFixed(2) : (-tx.amount).toFixed(2),
+      tx.receiptUrl || "",
+    ]);
+
+    const filteredIncome = filteredTransactions
+      .filter((t) => t.type === "income")
+      .reduce((acc, t) => acc + Number(t.amount || 0), 0);
+    const filteredExpense = filteredTransactions
+      .filter((t) => t.type === "expense")
+      .reduce((acc, t) => acc + Number(t.amount || 0), 0);
+
+    rows.push([]);
+    rows.push(["", "", "", "TOTAL INGRESOS FILTRADOS", "", "", "", "", "", filteredIncome.toFixed(2), ""]);
+    rows.push(["", "", "", "TOTAL SALIDAS FILTRADAS", "", "", "", "", "", (-filteredExpense).toFixed(2), ""]);
+    rows.push(["", "", "", "BALANCE NETO FILTRADO", "", "", "", "", "", (filteredIncome - filteredExpense).toFixed(2), ""]);
+
+    const csvContent =
+      "\uFEFF" +
+      [headers.map(escapeCell).join(","), ...rows.map((r) => r.map(escapeCell).join(","))].join("\n");
+
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `corte-tesoreria-${new Date().toISOString().split("T")[0]}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  }
+
+  function handlePrintReport() {
+    const filteredIncome = filteredTransactions
+      .filter((t) => t.type === "income")
+      .reduce((acc, t) => acc + Number(t.amount || 0), 0);
+    const filteredExpense = filteredTransactions
+      .filter((t) => t.type === "expense")
+      .reduce((acc, t) => acc + Number(t.amount || 0), 0);
+    const filteredNet = filteredIncome - filteredExpense;
+
+    const periodLabel =
+      startDate || endDate
+        ? `Periodo: ${startDate || "Inicio"} al ${endDate || "Hoy"}`
+        : "Periodo: Historico completo / Corte actual";
+
+    const rowsHtml = filteredTransactions
+      .map(
+        (tx) => `
+        <tr>
+          <td>${new Date(tx.date).toLocaleDateString("es-MX")}</td>
+          <td>${tx.type === "income" ? "Entrada" : "Salida"}</td>
+          <td>${CATEGORY_LABELS[tx.category] || tx.category}</td>
+          <td>${tx.description}</td>
+          <td>${tx.ministryName}</td>
+          <td style="text-align:right;font-weight:700;color:${tx.type === "income" ? "#047857" : "#be123c"}">
+            ${tx.type === "income" ? "+" : "-"}$${Number(tx.amount).toLocaleString("es-MX", { minimumFractionDigits: 2 })}
+          </td>
+        </tr>`
+      )
+      .join("");
+
+    const ministriesHtml = summary.ministryBalances
+      .map(
+        (m) => `
+        <tr>
+          <td>${m.name}</td>
+          <td style="text-align:right">$${m.income.toLocaleString("es-MX", { minimumFractionDigits: 2 })}</td>
+          <td style="text-align:right">$${m.expense.toLocaleString("es-MX", { minimumFractionDigits: 2 })}</td>
+          <td style="text-align:right;font-weight:700">$${m.balance.toLocaleString("es-MX", { minimumFractionDigits: 2 })}</td>
+        </tr>`
+      )
+      .join("");
+
+    const html = `<!doctype html>
+      <html lang="es">
+      <head>
+        <meta charset="utf-8" />
+        <title>Corte de Tesoreria - ICCI</title>
+        <style>
+          body { font-family: Arial, sans-serif; color: #0f172a; padding: 24px; font-size: 12px; }
+          h1 { margin: 0 0 4px; font-size: 20px; }
+          p.sub { margin: 0 0 16px; color: #475569; }
+          .kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px; }
+          .kpi { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px 12px; }
+          .kpi span { font-size: 10px; text-transform: uppercase; color: #64748b; display: block; }
+          .kpi strong { font-size: 16px; }
+          h2 { font-size: 14px; margin: 18px 0 8px; border-bottom: 1px solid #e2e8f0; padding-bottom: 4px; }
+          table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
+          th, td { border-bottom: 1px solid #e2e8f0; padding: 6px 8px; text-align: left; }
+          th { background: #f8fafc; font-size: 10px; text-transform: uppercase; color: #475569; }
+          @media print { body { padding: 0; } }
+        </style>
+      </head>
+      <body>
+        <h1>Iglesias Comunidad de Cristo Internacional - Corte de Tesoreria</h1>
+        <p class="sub">${periodLabel} | Generado el ${new Date().toLocaleDateString("es-MX")}</p>
+        <div class="kpis">
+          <div class="kpi"><span>Ingresos (Filtro)</span><strong>+$${filteredIncome.toLocaleString("es-MX", { minimumFractionDigits: 2 })}</strong></div>
+          <div class="kpi"><span>Salidas (Filtro)</span><strong>-$${filteredExpense.toLocaleString("es-MX", { minimumFractionDigits: 2 })}</strong></div>
+          <div class="kpi"><span>Balance Neto (Filtro)</span><strong>$${filteredNet.toLocaleString("es-MX", { minimumFractionDigits: 2 })}</strong></div>
+        </div>
+        <h2>Movimientos (${filteredTransactions.length})</h2>
+        <table>
+          <thead><tr><th>Fecha</th><th>Tipo</th><th>Categoria</th><th>Concepto</th><th>Ministerio</th><th style="text-align:right">Monto</th></tr></thead>
+          <tbody>${rowsHtml || '<tr><td colspan="6">Sin movimientos</td></tr>'}</tbody>
+        </table>
+        <h2>Saldos Actuales por Ministerio</h2>
+        <table>
+          <thead><tr><th>Ministerio</th><th style="text-align:right">Ingresos</th><th style="text-align:right">Salidas</th><th style="text-align:right">Saldo Disponible</th></tr></thead>
+          <tbody>${ministriesHtml}</tbody>
+        </table>
+        <script>window.onload = function() { window.print(); };</script>
+      </body>
+      </html>`;
+
+    const win = window.open("", "_blank");
+    if (win) {
+      win.document.write(html);
+      win.document.close();
     }
   }
 
@@ -465,6 +699,20 @@ export function TesoreriaClient({
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <Button
+            variant="outline"
+            onClick={handleExportCSV}
+            className="flex-1 sm:flex-none text-navy font-bold flex items-center justify-center gap-1.5 text-xs"
+          >
+            <Download className="w-4 h-4 text-emerald-600" /> Excel (CSV)
+          </Button>
+          <Button
+            variant="outline"
+            onClick={handlePrintReport}
+            className="flex-1 sm:flex-none text-navy font-bold flex items-center justify-center gap-1.5 text-xs"
+          >
+            <Printer className="w-4 h-4 text-gold-dark" /> Corte / PDF
+          </Button>
           <Button
             onClick={() => openCreateTxModal({ type: "income" })}
             className="flex-1 sm:flex-none bg-emerald-600 hover:bg-emerald-700 text-white font-bold flex items-center justify-center gap-2 shadow-xs"
@@ -561,7 +809,7 @@ export function TesoreriaClient({
       </div>
 
       {/* Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-gray-200/80 pb-2">
+      <div className="flex flex-wrap items-center gap-2 border-b border-gray-200/80 pb-2">
         <button
           onClick={() => setActiveTab("movimientos")}
           className={cn(
@@ -583,6 +831,22 @@ export function TesoreriaClient({
           )}
         >
           <Layers className="w-4 h-4" /> Saldos por Ministerio ({summary.ministryBalances.length})
+        </button>
+        <button
+          onClick={() => setActiveTab("solicitudes")}
+          className={cn(
+            "px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 cursor-pointer",
+            activeTab === "solicitudes"
+              ? "bg-navy text-white shadow-xs"
+              : "bg-white text-gray-600 hover:bg-gray-100 border border-gray-200/60"
+          )}
+        >
+          <ClipboardList className="w-4 h-4" /> Solicitudes
+          {requests.filter((r) => r.status === "pending").length > 0 && (
+            <span className="px-2 py-0.5 rounded-full text-[10px] font-black bg-amber-400 text-navy">
+              {requests.filter((r) => r.status === "pending").length}
+            </span>
+          )}
         </button>
         <button
           onClick={() => setActiveTab("porcentajes")}
@@ -671,6 +935,50 @@ export function TesoreriaClient({
                 ))}
               </select>
             </div>
+
+            {/* Date Range Filter Row */}
+            <form
+              onSubmit={handleFilterSubmit}
+              className="flex flex-wrap items-center gap-2 pt-2 border-t border-gray-100"
+            >
+              <span className="text-[11px] font-bold uppercase tracking-wider text-gray-500 flex items-center gap-1">
+                <Calendar className="w-3.5 h-3.5 text-gold" /> Rango de Corte:
+              </span>
+              <input
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
+                className="px-2.5 py-1.5 rounded-xl border border-gray-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-gold/50"
+              />
+              <span className="text-xs text-gray-400">a</span>
+              <input
+                type="date"
+                value={endDate}
+                onChange={(e) => setEndDate(e.target.value)}
+                className="px-2.5 py-1.5 rounded-xl border border-gray-200 text-xs bg-white focus:outline-none focus:ring-2 focus:ring-gold/50"
+              />
+              <Button
+                type="submit"
+                size="sm"
+                disabled={isFiltering}
+                className="bg-navy text-white text-xs font-bold"
+              >
+                {isFiltering ? "Filtrando..." : "Aplicar Fechas"}
+              </Button>
+              {(startDate || endDate) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setStartDate("");
+                    setEndDate("");
+                    setTimeout(() => reloadData(), 0);
+                  }}
+                  className="text-xs font-semibold text-gray-500 hover:text-navy underline cursor-pointer"
+                >
+                  Limpiar
+                </button>
+              )}
+            </form>
           </div>
 
           {/* Transactions List */}
@@ -759,6 +1067,16 @@ export function TesoreriaClient({
                               Folio: #{tx.receiptNumber}
                             </p>
                           )}
+                          {tx.receiptUrl && (
+                            <a
+                              href={tx.receiptUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 hover:underline mt-0.5"
+                            >
+                              <ExternalLink className="w-3 h-3" /> Ver Ticket
+                            </a>
+                          )}
                         </td>
                         <td className="px-4 py-3 text-right font-black text-sm whitespace-nowrap">
                           <span className={tx.type === "income" ? "text-emerald-700" : "text-rose-700"}>
@@ -845,7 +1163,19 @@ export function TesoreriaClient({
                     </div>
 
                     <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-[11px] text-gray-400">
-                      <span>{PAYMENT_METHODS[tx.paymentMethod] || tx.paymentMethod}</span>
+                      <div className="flex items-center gap-2">
+                        <span>{PAYMENT_METHODS[tx.paymentMethod] || tx.paymentMethod}</span>
+                        {tx.receiptUrl && (
+                          <a
+                            href={tx.receiptUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[10px] font-bold text-indigo-600 hover:underline"
+                          >
+                            <ExternalLink className="w-3 h-3" /> Ticket
+                          </a>
+                        )}
+                      </div>
                       <div className="flex items-center gap-2">
                         <button
                           onClick={() => openEditTxModal(tx)}
@@ -952,6 +1282,123 @@ export function TesoreriaClient({
               </Card>
             ))}
           </div>
+        </div>
+      )}
+
+      {/* ────────────────────────────────────────────────────────────────────────── */}
+      {/* TAB: SOLICITUDES DE PRESUPUESTO Y REEMBOLSOS */}
+      {/* ────────────────────────────────────────────────────────────────────────── */}
+      {activeTab === "solicitudes" && (
+        <div className="space-y-4">
+          <div className="bg-indigo-50/70 border border-indigo-200/70 p-4 rounded-2xl flex items-start gap-3">
+            <div className="w-8 h-8 rounded-xl bg-indigo-500/10 flex items-center justify-center shrink-0">
+              <ClipboardList className="w-4 h-4 text-indigo-700" />
+            </div>
+            <div>
+              <h3 className="text-xs font-bold text-navy uppercase tracking-wider">
+                Solicitudes de Líderes de Ministerio
+              </h3>
+              <p className="text-xs text-gray-600 mt-0.5">
+                Al aprobar una solicitud de presupuesto o reembolso, se registra automáticamente la salida en tesorería y se descuenta del saldo disponible del ministerio.
+              </p>
+            </div>
+          </div>
+
+          {requests.length === 0 ? (
+            <Card className="p-10 text-center border border-gray-200/80 bg-white">
+              <p className="font-bold text-navy text-sm">No hay solicitudes registradas</p>
+              <p className="text-xs text-gray-400 mt-1">
+                Las solicitudes enviadas por los líderes desde su panel aparecerán aquí para su revisión.
+              </p>
+            </Card>
+          ) : (
+            <div className="space-y-3">
+              {requests.map((req) => (
+                <Card
+                  key={req.id}
+                  className="p-4 sm:p-5 border border-gray-200/80 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4"
+                >
+                  <div className="space-y-1.5 min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase bg-navy/5 text-navy">
+                        {req.ministryName}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-gray-100 text-gray-700">
+                        {req.requestType === "reembolso" ? "Reembolso" : "Presupuesto"}
+                      </span>
+                      {req.status === "pending" && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-100 text-amber-800">
+                          Pendiente
+                        </span>
+                      )}
+                      {req.status === "approved" && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-emerald-100 text-emerald-800">
+                          Aprobada
+                        </span>
+                      )}
+                      {req.status === "rejected" && (
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-rose-100 text-rose-800">
+                          Rechazada
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-sm font-bold text-navy">{req.description}</p>
+                    <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-500">
+                      <span>Solicitó: <strong className="text-navy">{req.requestedByName}</strong></span>
+                      <span>•</span>
+                      <span>{CATEGORY_LABELS[req.category] || req.category}</span>
+                      {req.createdAt && (
+                        <>
+                          <span>•</span>
+                          <span>{new Date(req.createdAt).toLocaleDateString("es-MX")}</span>
+                        </>
+                      )}
+                      {req.receiptUrl && (
+                        <a
+                          href={req.receiptUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-indigo-600 font-bold hover:underline"
+                        >
+                          <ExternalLink className="w-3 h-3" /> Ver Comprobante
+                        </a>
+                      )}
+                    </div>
+                    {req.reviewNotes && (
+                      <p className="text-[11px] text-gray-500 italic">Nota: {req.reviewNotes}</p>
+                    )}
+                  </div>
+
+                  <div className="flex flex-col sm:items-end gap-2 shrink-0">
+                    <p className="text-xl font-black text-navy">
+                      ${Number(req.amount).toLocaleString("es-MX", { minimumFractionDigits: 2 })}
+                    </p>
+                    {req.status === "pending" && (
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="sm"
+                          disabled={reviewingId === req.id}
+                          onClick={() => handleReviewRequest(req.id, "approved")}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1"
+                        >
+                          <Check className="w-3.5 h-3.5" /> Aprobar
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          disabled={reviewingId === req.id}
+                          onClick={() => handleReviewRequest(req.id, "rejected")}
+                          className="text-rose-600 border-rose-200 hover:bg-rose-50 text-xs font-bold flex items-center gap-1"
+                        >
+                          <Ban className="w-3.5 h-3.5" /> Rechazar
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
@@ -1306,6 +1753,49 @@ export function TesoreriaClient({
                     placeholder="Ej. REC-2026-0042"
                     className="w-full px-3 py-2 rounded-xl border border-gray-200 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-gold/50"
                   />
+                </div>
+              </div>
+
+              {/* Receipt / Ticket File Upload */}
+              <div>
+                <label className="block text-xs font-bold uppercase tracking-wider text-gray-700 mb-1">
+                  Foto de Ticket / Comprobante PDF (Opcional)
+                </label>
+                <div className="flex flex-wrap items-center gap-3">
+                  <label className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl border border-gray-200 bg-gray-50 hover:bg-gray-100 text-xs font-bold text-navy cursor-pointer transition-colors">
+                    {isUploadingReceipt ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-gold" />
+                    ) : (
+                      <Upload className="w-4 h-4 text-gold-dark" />
+                    )}
+                    {isUploadingReceipt ? "Subiendo..." : "Adjuntar Archivo"}
+                    <input
+                      type="file"
+                      accept="image/*,.pdf"
+                      onChange={handleReceiptFileChange}
+                      disabled={isUploadingReceipt}
+                      className="hidden"
+                    />
+                  </label>
+                  {txFormData.receiptUrl && (
+                    <div className="flex items-center gap-2 text-xs">
+                      <a
+                        href={txFormData.receiptUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-bold text-indigo-600 hover:underline"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" /> Comprobante adjunto
+                      </a>
+                      <button
+                        type="button"
+                        onClick={() => setTxFormData((prev) => ({ ...prev, receiptUrl: "" }))}
+                        className="text-rose-600 hover:underline font-semibold cursor-pointer"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
 

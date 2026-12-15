@@ -482,6 +482,7 @@ export const treasuryTransactions = sqliteTable("treasury_transaction", {
   description: text("description").notNull(),
   responsible: text("responsible"),
   receiptNumber: text("receiptNumber"),
+  receiptUrl: text("receiptUrl"),
   isDistributed: integer("isDistributed", { mode: "boolean" }).default(false).notNull(),
   parentTransactionId: text("parentTransactionId"),
   createdByUserId: text("createdByUserId").references(() => users.id, {
@@ -507,6 +508,41 @@ export const treasuryPercentageRules = sqliteTable("treasury_percentage_rule", {
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
+export const treasuryRequests = sqliteTable("treasury_request", {
+  id: text("id")
+    .primaryKey()
+    .$defaultFn(() => crypto.randomUUID()),
+  ministryId: text("ministryId")
+    .notNull()
+    .references(() => ministries.id, { onDelete: "cascade" }),
+  campusId: text("campusId").references(() => campuses.id, {
+    onDelete: "set null",
+  }),
+  requestedByUserId: text("requestedByUserId")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  requestedByName: text("requestedByName").notNull(),
+  requestType: text("requestType")
+    .$type<"presupuesto" | "reembolso">()
+    .default("presupuesto")
+    .notNull(),
+  category: text("category").default("operativo").notNull(),
+  amount: real("amount").notNull(),
+  description: text("description").notNull(),
+  receiptUrl: text("receiptUrl"),
+  status: text("status")
+    .$type<"pending" | "approved" | "rejected">()
+    .default("pending")
+    .notNull(),
+  reviewNotes: text("reviewNotes"),
+  reviewedByUserId: text("reviewedByUserId").references(() => users.id, {
+    onDelete: "set null",
+  }),
+  reviewedAt: integer("reviewedAt", { mode: "timestamp_ms" }),
+  transactionId: text("transactionId"),
+  createdAt: integer("createdAt", { mode: "timestamp_ms" }).$defaultFn(() => new Date()),
+});
+
 // INFERRED TYPES
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -546,3 +582,5 @@ export type TreasuryTransaction = typeof treasuryTransactions.$inferSelect;
 export type NewTreasuryTransaction = typeof treasuryTransactions.$inferInsert;
 export type TreasuryPercentageRule = typeof treasuryPercentageRules.$inferSelect;
 export type NewTreasuryPercentageRule = typeof treasuryPercentageRules.$inferInsert;
+export type TreasuryRequest = typeof treasuryRequests.$inferSelect;
+export type NewTreasuryRequest = typeof treasuryRequests.$inferInsert;

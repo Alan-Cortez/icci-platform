@@ -23,6 +23,7 @@ import {
   MapPin,
   BookMarked,
   Wallet,
+  Video,
 } from "lucide-react";
 import { SITE } from "@/lib/constants";
 import { AdminLogoutButton } from "@/components/admin/AdminLogoutButton";
@@ -44,6 +45,7 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   MapPin,
   BookMarked,
   Wallet,
+  Video,
 };
 
 export interface NavModule {
