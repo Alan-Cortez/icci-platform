@@ -192,7 +192,7 @@ export function CampusClient({ campus, schedules = [], pastorName, googleMapsUrl
                 </a>
 
                 <a
-                  href="mailto:contacto@icci.org.mx"
+                  href={`mailto:${campus.email || "pastoroscarsosaicc@gmail.com"}`}
                   className="p-3.5 rounded-2xl bg-off-white/70 hover:bg-off-white border border-gray-100 transition-colors flex items-center gap-3 group"
                 >
                   <div className="w-9 h-9 rounded-xl bg-navy/5 group-hover:bg-navy flex items-center justify-center shrink-0 transition-colors text-navy">
@@ -201,7 +201,7 @@ export function CampusClient({ campus, schedules = [], pastorName, googleMapsUrl
                   <div className="min-w-0">
                     <p className="text-[10px] font-bold uppercase tracking-wider text-gray-400">Correo</p>
                     <p className="text-sm font-bold text-navy truncate group-hover:text-gold-dark transition-colors">
-                      contacto@icci.org.mx
+                      {campus.email || "pastoroscarsosaicc@gmail.com"}
                     </p>
                   </div>
                 </a>

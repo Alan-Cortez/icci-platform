@@ -63,29 +63,20 @@ export function HeroVideo() {
 
   return (
     <section className="relative h-screen min-h-[640px] overflow-hidden bg-navy">
-      {/* Fast lightweight poster background (72 KB) — shown instantly while the video loads */}
-      <div
-        className="absolute inset-0 bg-cover bg-center"
-        style={{ backgroundImage: "url('/hero-poster.jpg')" }}
-      />
-
       {/* Video background — plays on desktop and mobile */}
-      {shouldLoadVideo && (
-        <video
-          ref={videoRef}
-          autoPlay
-          loop
-          muted
-          playsInline
-          preload="metadata"
-          poster="/hero-poster.jpg"
-          className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
-            loaded ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          <source src="/hero.mp4" type="video/mp4" />
-        </video>
-      )}
+      <video
+        ref={videoRef}
+        autoPlay
+        loop
+        muted
+        playsInline
+        preload="auto"
+        className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ${
+          loaded ? "opacity-100" : "opacity-0"
+        }`}
+      >
+        <source src="/hero.mp4" type="video/mp4" />
+      </video>
 
       {/* Layered overlays */}
       <div className="absolute inset-0 bg-gradient-to-r from-navy/90 via-navy/65 to-navy/30" />
