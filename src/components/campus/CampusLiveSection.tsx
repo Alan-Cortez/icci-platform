@@ -149,6 +149,55 @@ export function CampusLiveSection({ initialStatus }: CampusLiveSectionProps) {
                 </div>
               </div>
             </div>
+
+            {/* Predicaciones pasadas debajo del reproductor en vivo */}
+            {streams.length > 0 && (
+              <div className="mt-8 pt-6 border-t border-white/10">
+                <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+                  <p className="text-xs font-bold uppercase tracking-wider text-gold">
+                    Predicaciones y reuniones pasadas
+                  </p>
+                  <Link
+                    href="/predicas"
+                    className="text-xs font-bold text-white/80 hover:text-gold transition-colors"
+                  >
+                    Ver biblioteca completa →
+                  </Link>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                  {streams.slice(0, 4).map((s) => (
+                    <a
+                      key={s.videoId}
+                      href={s.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 overflow-hidden transition-all flex flex-col"
+                    >
+                      <div className="relative aspect-video bg-black overflow-hidden">
+                        <img
+                          src={`https://img.youtube.com/vi/${s.videoId}/hqdefault.jpg`}
+                          alt={s.title}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute inset-0 bg-black/25 flex items-center justify-center">
+                          <div className="w-9 h-9 rounded-full bg-gold/90 text-navy flex items-center justify-center shadow">
+                            <Play className="w-4 h-4 fill-navy ml-0.5" />
+                          </div>
+                        </div>
+                      </div>
+                      <div className="p-3">
+                        <p className="text-xs font-bold text-white line-clamp-2 group-hover:text-gold transition-colors">
+                          {s.title}
+                        </p>
+                        {s.subtitle && (
+                          <p className="text-[10px] text-white/50 mt-1 truncate">{s.subtitle}</p>
+                        )}
+                      </div>
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       ) : (
@@ -280,9 +329,17 @@ export function CampusLiveSection({ initialStatus }: CampusLiveSectionProps) {
                   {/* Selector interactivo de transmisiones recientes si hay más de una */}
                   {streams.length > 1 && (
                     <div className="p-4 bg-navy-light/60">
-                      <p className="text-[11px] font-bold text-white/50 uppercase tracking-wider mb-2">
-                        Otras reuniones transmitidas recientemente:
-                      </p>
+                      <div className="flex items-center justify-between gap-2 mb-2">
+                        <p className="text-[11px] font-bold text-white/50 uppercase tracking-wider">
+                          Otras reuniones transmitidas recientemente:
+                        </p>
+                        <Link
+                          href="/predicas"
+                          className="text-[11px] font-bold text-gold hover:underline shrink-0"
+                        >
+                          Ver todas →
+                        </Link>
+                      </div>
                       <div className="flex flex-wrap gap-2">
                         {streams.slice(0, 4).map((s) => {
                           const isSelected = s.videoId === selectedVideo.videoId;
