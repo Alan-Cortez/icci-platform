@@ -1,7 +1,7 @@
 "use server";
 
 import { db } from "@/db";
-import { events, ministries } from "@/db/schema";
+import { events, ministries, eventRegistrations } from "@/db/schema";
 import type { NewEvent } from "@/db/schema";
 import { eq, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
@@ -193,5 +193,28 @@ export async function toggleEventFeatured(id: string, featured: boolean) {
   } catch (error) {
     console.error("toggleEventFeatured error:", error);
     return { success: false, error: "No se pudo cambiar el estado destacado del evento." };
+  }
+}
+
+export async function registerForEvent(data: {
+  eventId: string;
+  name: string;
+  email: string;
+  phone?: string | null;
+}) {
+  try {
+    if (!data.eventId || !data.name?.trim() || !data.email?.trim()) {
+      return { success: false, error: "Nombre y correo son obligatorios." };
+    }
+    await db.insert(eventRegistrations).values({
+      eventId: data.eventId,
+      name: data.name.trim(),
+      email: data.email.trim(),
+      phone: data.phone?.trim() || null,
+    });
+    return { success: true };
+  } catch (error) {
+    console.error("registerForEvent error:", error);
+    return { success: false, error: "No se pudo completar el registro." };
   }
 }
