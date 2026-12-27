@@ -112,7 +112,7 @@ export async function fetchRecentStreams(): Promise<YoutubeStreamItem[]> {
       });
     }
 
-    return streams.length > 0 ? streams.slice(0, 8) : FALLBACK_STREAMS;
+    return streams.length > 0 ? streams.slice(0, 24) : FALLBACK_STREAMS;
   } catch {
     return FALLBACK_STREAMS;
   }
