@@ -174,7 +174,7 @@ async function main() {
           type: "challenge",
           verse: item.verse,
           content: item.content,
-          author: "Equipo Pastoral ICCI",
+          author: "Liderazgo ICCI",
           date,
           isPublished: true,
         })
@@ -187,7 +187,7 @@ async function main() {
         verse: item.verse,
         verseText: null,
         content: item.content,
-        author: "Equipo Pastoral ICCI",
+        author: "Liderazgo ICCI",
         date,
         image: null,
         isPublished: true,

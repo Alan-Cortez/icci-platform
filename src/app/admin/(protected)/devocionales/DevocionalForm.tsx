@@ -135,7 +135,7 @@ export function DevocionalForm({ devotional, onCancel }: { devotional?: any, onC
             <Input 
               label="Autor" 
               name="author" 
-              defaultValue={devotional?.author || (type === "quote" ? "Pastor Oscar Sosa" : "Equipo Pastoral ICCI")} 
+              defaultValue={devotional?.author || (type === "quote" ? "Pastor Oscar Sosa" : "Liderazgo ICCI")} 
               required 
             />
             <Input label="Fecha" name="date" type="date" defaultValue={defaultDate} required />

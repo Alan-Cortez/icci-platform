@@ -270,7 +270,7 @@ export function DevocionalesClient({ initialDevotionals }: { initialDevotionals:
                         </div>
                         
                         <div className="pt-3 border-t border-gray-50 flex justify-between items-center text-[10px] text-gray-400 font-medium shrink-0">
-                          <span>Por: {d.author}</span>
+                          <span>Por: {d.author || "Liderazgo ICCI"}</span>
                           <span className="text-gold font-bold">Ver Lectura →</span>
                         </div>
                       </div>
@@ -406,7 +406,7 @@ export function DevocionalesClient({ initialDevotionals }: { initialDevotionals:
               />
 
               <div className="mt-8 pt-4 border-t border-gray-100 flex items-center justify-between text-xs text-gray-400 font-medium">
-                <span>Publicado por: <strong>{selectedDevotional.author}</strong></span>
+                <span>Publicado por: <strong>{selectedDevotional.author || "Liderazgo ICCI"}</strong></span>
                 <span>Comunidad ICCI</span>
               </div>
 

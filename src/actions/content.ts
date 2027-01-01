@@ -25,7 +25,7 @@ export async function createDevotional(formData: FormData) {
     const verse = formData.get("verse") as string;
     const verseText = formData.get("verseText") as string;
     const content = formData.get("content") as string;
-    const author = formData.get("author") as string;
+    const author = (formData.get("author") as string)?.trim() || "Liderazgo ICCI";
     const imageFile = formData.get("image") as File | string | null;
     const date = new Date(formData.get("date") as string);
 
@@ -63,7 +63,7 @@ export async function updateDevotional(id: string, formData: FormData) {
     const verse = formData.get("verse") as string;
     const verseText = formData.get("verseText") as string;
     const content = formData.get("content") as string;
-    const author = formData.get("author") as string;
+    const author = (formData.get("author") as string)?.trim() || "Liderazgo ICCI";
     const imageFile = formData.get("image") as File | string | null;
     const dateStr = formData.get("date") as string;
 
