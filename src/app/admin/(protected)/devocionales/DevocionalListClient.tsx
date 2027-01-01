@@ -77,7 +77,7 @@ export function DevocionalListClient({ initialDevotionals }: { initialDevotional
             { key: "all", label: "Todos" },
             { key: "classic", label: "Devocionales" },
             { key: "quote", label: "Frases" },
-            { key: "challenge", label: "Retos" },
+            { key: "challenge", label: "Ayuno de Daniel" },
           ].map((tab) => (
             <button
               key={tab.key}
@@ -129,7 +129,7 @@ export function DevocionalListClient({ initialDevotionals }: { initialDevotional
                   )}
                   {devotional.type === "challenge" && (
                     <span className="text-[10px] bg-gold/15 text-gold-dark border border-gold/20 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                      Reto
+                      Ayuno de Daniel
                     </span>
                   )}
                   {(devotional.type === "classic" || !devotional.type) && (

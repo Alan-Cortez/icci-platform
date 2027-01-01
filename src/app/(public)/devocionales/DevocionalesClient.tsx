@@ -7,7 +7,7 @@ import { Card, SectionHeading } from "@/components/ui";
 import { cn } from "@/lib/utils";
 import { CommentSection } from "@/components/layout/CommentSection";
 
-const CATEGORIES = ["Todo", "Devocionales", "Retos de lectura", "Pensamientos"];
+const CATEGORIES = ["Todo", "Devocionales", "Ayuno de Daniel", "Pensamientos"];
 
 // Handles rendering WYSIWYG HTML or fallback Markdown parsing for devocionales
 function formatContent(text: string) {
@@ -83,7 +83,7 @@ export function DevocionalesClient({ initialDevotionals }: { initialDevotionals:
   const filteredDevotionals = initialDevotionals.filter((d) => {
     if (activeCategory === "Todo") return true;
     if (activeCategory === "Devocionales") return d.type === "classic" || !d.type;
-    if (activeCategory === "Retos de lectura") return d.type === "challenge";
+    if (activeCategory === "Ayuno de Daniel") return d.type === "challenge";
     if (activeCategory === "Pensamientos") return d.type === "quote";
     return true;
   });
@@ -255,7 +255,7 @@ export function DevocionalesClient({ initialDevotionals }: { initialDevotionals:
                         <div>
                           <div className="flex justify-between items-center mb-3">
                             <span className="inline-flex px-2.5 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-gold/15 text-gold-dark border border-gold/20">
-                              Reto de Lectura
+                              Ayuno de Daniel
                             </span>
                             <span className="text-[10px] text-gray-400 font-medium">{dateStr}</span>
                           </div>
@@ -271,7 +271,7 @@ export function DevocionalesClient({ initialDevotionals }: { initialDevotionals:
                         
                         <div className="pt-3 border-t border-gray-50 flex justify-between items-center text-[10px] text-gray-400 font-medium shrink-0">
                           <span>Por: {d.author}</span>
-                          <span className="text-gold font-bold">Ver Reto →</span>
+                          <span className="text-gold font-bold">Ver Lectura →</span>
                         </div>
                       </div>
                     </div>
@@ -372,7 +372,7 @@ export function DevocionalesClient({ initialDevotionals }: { initialDevotionals:
                       : "bg-green-50/10 text-white border-white/20"
                 )}>
                   {selectedDevotional.type === "quote" && "Pensamiento"}
-                  {selectedDevotional.type === "challenge" && "Reto de Lectura"}
+                  {selectedDevotional.type === "challenge" && "Ayuno de Daniel"}
                   {(selectedDevotional.type === "classic" || !selectedDevotional.type) && "Devocional"}
                 </span>
                 

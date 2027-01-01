@@ -116,7 +116,7 @@ export function DevocionalForm({ devotional, onCancel }: { devotional?: any, onC
             >
               <option value="classic">Devocional Clásico</option>
               <option value="quote">Frase o Pensamiento corto</option>
-              <option value="challenge">Reto de Lectura Bíblica</option>
+              <option value="challenge">Ayuno de Daniel</option>
             </select>
           </div>
 
