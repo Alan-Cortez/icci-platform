@@ -32,6 +32,8 @@ export function CampusLiveSection({ initialStatus }: CampusLiveSectionProps) {
     };
 
   const [selectedVideo, setSelectedVideo] = useState<YoutubeStreamItem>(defaultVideo);
+  const [showLiveIframe, setShowLiveIframe] = useState(false);
+  const [showOfflineIframe, setShowOfflineIframe] = useState(false);
 
   // Poll API route every 60 seconds to detect when a broadcast starts
   useEffect(() => {
@@ -104,13 +106,33 @@ export function CampusLiveSection({ initialStatus }: CampusLiveSectionProps) {
               {/* Reproductor de video en vivo */}
               <div className="lg:col-span-8">
                 <div className="aspect-video w-full rounded-2xl bg-black overflow-hidden shadow-2xl border border-white/10 relative">
-                  <iframe
-                    className="w-full h-full"
-                    src={`https://www.youtube.com/embed/${liveVideoId || "live_stream"}?autoplay=1&rel=0`}
-                    title="ICCI Transmisión en Vivo"
-                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                    allowFullScreen
-                  />
+                  {showLiveIframe ? (
+                    <iframe
+                      className="w-full h-full"
+                      src={`https://www.youtube.com/embed/${liveVideoId || "live_stream"}?autoplay=1&rel=0`}
+                      title="ICCI Transmisión en Vivo"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                      allowFullScreen
+                    />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setShowLiveIframe(true)}
+                      className="group relative w-full h-full block cursor-pointer text-left"
+                      aria-label="Reproducir transmisión en vivo"
+                    >
+                      <img
+                        src="/images/icci-en-vivo-banner.jpg"
+                        alt="ICCI Estamos en Vivo - @icctv-101"
+                        className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                      />
+                      <div className="absolute inset-0 bg-black/15 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                        <div className="w-16 h-16 rounded-full bg-red-600 text-white flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform border-2 border-white/80">
+                          <Play className="w-7 h-7 fill-white ml-1" />
+                        </div>
+                      </div>
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -304,14 +326,34 @@ export function CampusLiveSection({ initialStatus }: CampusLiveSectionProps) {
 
                   {/* Reproductor de YouTube con el último en vivo dinámico */}
                   <div className="aspect-video w-full bg-black relative">
-                    <iframe
-                      key={selectedVideo.videoId}
-                      className="w-full h-full"
-                      src={`https://www.youtube.com/embed/${selectedVideo.videoId}?autoplay=0&rel=0`}
-                      title={selectedVideo.title}
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                      allowFullScreen
-                    />
+                    {showOfflineIframe ? (
+                      <iframe
+                        key={selectedVideo.videoId}
+                        className="w-full h-full"
+                        src={`https://www.youtube.com/embed/${selectedVideo.videoId}?autoplay=1&rel=0`}
+                        title={selectedVideo.title}
+                        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                        allowFullScreen
+                      />
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setShowOfflineIframe(true)}
+                        className="group relative w-full h-full block cursor-pointer"
+                        aria-label={`Reproducir ${selectedVideo.title}`}
+                      >
+                        <img
+                          src="/images/icci-en-vivo-banner.jpg"
+                          alt="ICCI Estamos en Vivo - @icctv-101"
+                          className="w-full h-full object-cover group-hover:scale-[1.02] transition-transform duration-500"
+                        />
+                        <div className="absolute inset-0 bg-black/15 group-hover:bg-black/25 transition-colors flex items-center justify-center">
+                          <div className="w-14 h-14 rounded-full bg-red-600 text-white flex items-center justify-center shadow-2xl group-hover:scale-110 transition-transform border-2 border-white/80">
+                            <Play className="w-6 h-6 fill-white ml-0.5" />
+                          </div>
+                        </div>
+                      </button>
+                    )}
                   </div>
 
                   {/* Información del video actual */}
@@ -346,7 +388,10 @@ export function CampusLiveSection({ initialStatus }: CampusLiveSectionProps) {
                           return (
                             <button
                               key={s.videoId}
-                              onClick={() => setSelectedVideo(s)}
+                              onClick={() => {
+                                setSelectedVideo(s);
+                                setShowOfflineIframe(true);
+                              }}
                               className={`text-xs px-3 py-1.5 rounded-lg text-left transition-all cursor-pointer font-medium truncate max-w-full ${
                                 isSelected
                                   ? "bg-gold text-navy font-bold shadow-sm"
