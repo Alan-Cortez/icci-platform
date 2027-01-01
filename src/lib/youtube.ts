@@ -140,13 +140,14 @@ export async function getYoutubeLiveStatus(): Promise<YoutubeLiveStatus> {
         const text = await res.text();
         const finalUrl = res.url || "";
 
+        const isUpcoming =
+          text.includes('"isUpcoming":true') ||
+          text.includes('"liveBroadcastContent":"upcoming"');
+
         const isLive =
-          text.includes('"isLive":true') ||
-          text.includes('"status":"LIVE"') ||
-          text.includes('"isLiveBroadcast":true') ||
-          (finalUrl.includes("/watch?v=") &&
-            !text.includes('"isLiveContent":false') &&
-            text.includes('"isLive":true'));
+          !isUpcoming &&
+          (text.includes('"isLiveNow":true') ||
+            (text.includes('"isLive":true') && !text.includes('"isLiveContent":false')));
 
         const videoIdMatch = text.match(/"videoId":"([a-zA-Z0-9_-]{11})"/);
         const videoId = videoIdMatch ? videoIdMatch[1] : null;

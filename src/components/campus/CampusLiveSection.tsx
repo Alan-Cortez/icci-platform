@@ -267,15 +267,25 @@ export function CampusLiveSection({ initialStatus }: CampusLiveSectionProps) {
                 {/* Botones de acción */}
                 <div className="flex flex-wrap items-center gap-3 pt-2">
                   <Button
-                    href={channelUrl}
+                    href={selectedVideo.url}
                     target="_blank"
                     rel="noopener noreferrer"
                     variant="primary"
                     className="font-bold"
                   >
                     <Play className="w-4 h-4 mr-2 fill-current" />
-                    Ir al Canal de YouTube (@icctv-101)
+                    Ver Última Prédica en YouTube
                     <ExternalLink className="w-3.5 h-3.5 ml-1.5 opacity-70" />
+                  </Button>
+
+                  <Button
+                    href={channelUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    variant="outline"
+                    className="text-xs font-bold"
+                  >
+                    Canal (@icctv-101)
                   </Button>
 
                   <Button
